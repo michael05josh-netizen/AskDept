@@ -16,12 +16,13 @@ def _pre_extract(raw: str) -> dict:
     q = raw.lower().strip()
 
     level = None
-    level_patterns = [
-        (r'\b100\s*[-\s]?l(vl|evel)?\b', "100"),
-        (r'\b200\s*[-\s]?l(vl|evel)?\b', "200"),
-        (r'\b300\s*[-\s]?l(vl|evel)?\b', "300"),
-        (r'\b400\s*[-\s]?l(vl|evel)?\b', "400"),
-        (r'\b500\s*[-\s]?l(vl|evel)?\b', "500"),
+    level_patterns = []
+    for lvl in ("100", "200", "300", "400", "500"):
+        # "300 level", "300L", "300lvl", "300-level"
+        level_patterns.append((rf'\b{lvl}\s*[-\s]?l(vl|evel)?\b', lvl))
+        # "level 300", "lvl 300", "L300", "level-300"
+        level_patterns.append((rf'\b(level|lvl|l)\s*[-\s]?{lvl}\b', lvl))
+    level_patterns += [
         (r'\bfirst[- ]year\b', "100"),
         (r'\bfreshm[ae]n\b', "100"),
         (r'\bpart\s*one\b', "100"),
