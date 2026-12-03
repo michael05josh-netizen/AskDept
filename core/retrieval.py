@@ -5,7 +5,7 @@ import shutil
 from functools import lru_cache
 
 from langchain_community.document_loaders import PyPDFLoader
-from langchain_community.embeddings import HuggingFaceEmbeddings
+from langchain_community.embeddings.fastembed import FastEmbedEmbeddings
 from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -17,8 +17,10 @@ log = logging.getLogger("askdept.retrieval")
 
 @lru_cache(maxsize=1)
 def _embeddings():
-    return HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
-
+    return FastEmbedEmbeddings(
+        model_name="sentence-transformers/all-MiniLM-L6-v2",
+        cache_dir=os.getenv("FASTEMBED_CACHE_PATH") or None,
+    )
 
 def _build_index(embeddings):
     docs = []
