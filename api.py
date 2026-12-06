@@ -120,13 +120,19 @@ def verify_webhook(
     challenge: str = Query("", alias="hub.challenge"),
 ):
     """Meta calls this once when you save the webhook in the developer dashboard."""
-    if (
-        VERIFY_TOKEN
+    ok = (
+        bool(VERIFY_TOKEN)
         and mode == "subscribe"
         and hmac.compare_digest(token.encode(), VERIFY_TOKEN.encode())
-    ):
+    )
+    if ok:
         return PlainTextResponse(challenge)
-    raise HTTPException(status_code=403, detail="Verification failed")
+    raise HTTPException(status_code=403, detail={
+        "error": "Verification failed",
+        "mode_received": mode,
+        "received_length": len(token),
+        "expected_length": len(VERIFY_TOKEN),
+    })
 
 
 def handle_message(msg: dict) -> None:
