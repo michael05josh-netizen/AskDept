@@ -4,10 +4,11 @@ import json
 import logging
 import os
 from contextlib import asynccontextmanager
+import html
 
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from core import whatsapp as wa
@@ -98,6 +99,58 @@ def health():
             "phone_number_id_set": bool(os.getenv("WHATSAPP_PHONE_NUMBER_ID")),
         },
     }
+
+
+PRIVACY_CONTACT = os.getenv("PRIVACY_CONTACT", "the Department of Computer Engineering office")
+
+PRIVACY_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AskDept Privacy Policy</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;line-height:1.6;color:#222}
+h1{font-size:1.6rem} h2{font-size:1.15rem;margin-top:1.6rem}
+</style></head><body>
+<h1>AskDept Privacy Policy</h1>
+<p><em>Last updated: 6 December 2026</em></p>
+
+<p>AskDept is an automated assistant for the Department of Computer Engineering,
+Ahmadu Bello University, Zaria. It answers questions about courses, lecturers' offices,
+lecture rooms and the departmental handbook.</p>
+
+<h2>What we receive</h2>
+<p>When you message AskDept on WhatsApp, we receive your WhatsApp phone number and the
+text of your message. We do not receive your contacts, photos or location.</p>
+
+<h2>How we use it</h2>
+<p>Only to reply to your question. To write an answer, your message text is sent to a
+third-party AI service, which processes it under its own terms. We do not use your
+messages for advertising and we do not sell them.</p>
+
+<h2>What we keep</h2>
+<p>To let you ask follow-up questions, the last few messages of your conversation are kept
+in the server's memory for up to one hour, then discarded. They are also lost whenever the
+service restarts. We do not save message text in a database or in our logs. Our technical
+logs record only a scrambled user identifier, the type of question and timing, so we can
+fix faults and count usage.</p>
+
+<h2>WhatsApp</h2>
+<p>WhatsApp and Meta process your messages according to their own privacy policy.</p>
+
+<h2>Please don't send sensitive information</h2>
+<p>Do not send passwords, ID numbers, financial details or health information.</p>
+
+<h2>Accuracy</h2>
+<p>AskDept can make mistakes. For anything important, confirm with the Department office.</p>
+
+<h2>Questions or requests</h2>
+<p>To ask about your data or request removal, contact [[CONTACT]].</p>
+</body></html>"""
+
+
+@app.get("/privacy", response_class=HTMLResponse)
+def privacy():
+    return PRIVACY_HTML.replace("[[CONTACT]]", html.escape(PRIVACY_CONTACT))
 
 @app.post("/ask", response_model=AskResponse, dependencies=[Depends(check_key)])
 def ask(req: AskRequest):
