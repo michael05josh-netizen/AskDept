@@ -91,8 +91,13 @@ def health():
         "courses": n_courses,
         "classrooms": len(classrooms_db),
         "offices": len(offices_db),
+        "whatsapp": {
+            "verify_token_set": bool(VERIFY_TOKEN),
+            "app_secret_set": bool(APP_SECRET),
+            "access_token_set": bool(os.getenv("WHATSAPP_ACCESS_TOKEN")),
+            "phone_number_id_set": bool(os.getenv("WHATSAPP_PHONE_NUMBER_ID")),
+        },
     }
-
 
 @app.post("/ask", response_model=AskResponse, dependencies=[Depends(check_key)])
 def ask(req: AskRequest):
