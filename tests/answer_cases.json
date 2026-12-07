@@ -23,10 +23,35 @@
    "must_include": ["COEN542", "COEN552"],
    "must_not_include": ["COEN556", "COEN558"]},
 
-  {"id": "options-are-labelled", "category": "accuracy",
+    {"id": "options-ask-first", "category": "accuracy",
    "question": "500 level second semester courses",
-   "must_include": ["COEN556"],
-   "must_include_any": ["Network", "Computer Systems", "Option"]},
+   "must_include": ["Which option", "Control & Intelligent Systems"],
+   "must_not_include": ["COEN556"]},
+
+  {"id": "ask-option-bare-500", "category": "followup",
+   "question": "500 level courses",
+   "must_include": ["Which option"],
+   "must_not_include": ["COEN541"]},
+
+  {"id": "followup-number", "category": "followup",
+   "question": "1",
+   "history": [{"user": "500 level courses",
+                "assistant": "Which option do you mean for the 500-level courses?\n\n1. AI\n2. Computer Systems & Network\n3. Control & Intelligent Systems\n\nReply with the number or the option name."}],
+   "must_include": ["COEN541", "COEN542"],
+   "must_not_include": ["COEN555"]},
+
+  {"id": "followup-name", "category": "followup",
+   "question": "network",
+   "history": [{"user": "500 level courses",
+                "assistant": "Which option do you mean for the 500-level courses?\n\n1. AI\n2. Computer Systems & Network\n3. Control & Intelligent Systems\n\nReply with the number or the option name."}],
+   "must_include": ["COEN555", "COEN556"],
+   "must_not_include": ["COEN541"]},
+
+  {"id": "followup-topic-change", "category": "followup",
+   "question": "where is Dr Ore-Ajayi's office",
+   "history": [{"user": "500 level courses",
+                "assistant": "Which option do you mean for the 500-level courses?\n\n1. AI\n2. Computer Systems & Network\n3. Control & Intelligent Systems\n\nReply with the number or the option name."}],
+   "must_include": ["Wing A"]},
 
   {"id": "graduation-credits", "category": "handbook",
    "question": "how many credit units are required for graduation",

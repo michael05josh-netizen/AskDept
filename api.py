@@ -92,12 +92,6 @@ def health():
         "courses": n_courses,
         "classrooms": len(classrooms_db),
         "offices": len(offices_db),
-        "whatsapp": {
-            "verify_token_set": bool(VERIFY_TOKEN),
-            "app_secret_set": bool(APP_SECRET),
-            "access_token_set": bool(os.getenv("WHATSAPP_ACCESS_TOKEN")),
-            "phone_number_id_set": bool(os.getenv("WHATSAPP_PHONE_NUMBER_ID")),
-        },
     }
 
 
@@ -173,20 +167,13 @@ def verify_webhook(
     challenge: str = Query("", alias="hub.challenge"),
 ):
     """Meta calls this once when you save the webhook in the developer dashboard."""
-    ok = (
-        bool(VERIFY_TOKEN)
+    if (
+        VERIFY_TOKEN
         and mode == "subscribe"
         and hmac.compare_digest(token.encode(), VERIFY_TOKEN.encode())
-    )
-    if ok:
+    ):
         return PlainTextResponse(challenge)
-    raise HTTPException(status_code=403, detail={
-        "error": "Verification failed",
-        "mode_received": mode,
-        "received_length": len(token),
-        "expected_length": len(VERIFY_TOKEN),
-    })
-
+    raise HTTPException(status_code=403, detail="Verification failed")
 
 def handle_message(msg: dict) -> None:
     """Runs in the background: answer one WhatsApp message."""

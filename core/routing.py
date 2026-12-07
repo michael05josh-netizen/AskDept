@@ -11,6 +11,15 @@ from core.llm import llm_sync
 def is_electives_query(text: str) -> bool:
     return bool(re.search(r"\belectives?\b", text.lower()))
 
+def detect_option(text: str) -> str | None:
+    q = text.lower()
+    if re.search(r'\b(ai|artificial intelligence)\b', q):
+        return "AI"
+    if re.search(r'\b(network(ing)?|computer systems?)\b', q):
+        return "Computer Systems & Network"
+    if re.search(r'\b(control|intelligent systems?|robotics)\b', q):
+        return "Control & Intelligent Systems"
+    return None
 
 def _pre_extract(raw: str) -> dict:
     q = raw.lower().strip()
@@ -49,13 +58,7 @@ def _pre_extract(raw: str) -> dict:
             course_code = candidate
             break
 
-    option = None
-    if re.search(r'\b(ai|artificial intelligence)\b', q):
-        option = "AI"
-    elif re.search(r'\b(network(ing)?|computer systems?)\b', q):
-        option = "Computer Systems & Network"
-    elif re.search(r'\b(control|intelligent systems?|robotics)\b', q):
-        option = "Control & Intelligent Systems"
+    option = detect_option(raw)
 
     is_greeting = bool(re.match(
         r'^(hi+|hello+|hey+|good\s+(morning|afternoon|evening)|howdy|sup|what.?s up)[!?,.\s]*$', q

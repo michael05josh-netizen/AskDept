@@ -5,6 +5,23 @@ from core.data import curriculum_db, get_courses, get_single_course
 COMMON_LABEL = "Common to all options"
 _SEM_ORDER = {"first": 0, "second": 1}
 
+OPTION_ORDER = ["AI", "Computer Systems & Network", "Control & Intelligent Systems"]
+CLARIFY_PREFIX = "Which option"
+
+
+def _ordered_options(labels) -> list[str]:
+    known = [o for o in OPTION_ORDER if o in labels]
+    extra = sorted(l for l in labels if l not in OPTION_ORDER)
+    return known + extra
+
+
+def ask_which_option(level: str, semester: str | None, options: list[str]) -> str:
+    scope = f"{level}-level" + (f" {semester}-semester" if semester else "")
+    lines = [f"{CLARIFY_PREFIX} do you mean for the {scope} courses?", ""]
+    lines += [f"{i}. {o}" for i, o in enumerate(options, 1)]
+    lines += ["", "Reply with the number or the option name."]
+    return "\n".join(lines)
+
 
 def _cell(v) -> str:
     s = str(v if v is not None else "").replace("|", "/").replace("\n", " ").strip()
@@ -28,6 +45,14 @@ def render_courses(level: str, semester: str | None = None, option: str | None =
     courses = get_courses(level, semester, option)
     if not courses:
         return None
+
+    if not option:
+        labels = {
+            c.get("option") for c in courses
+            if c.get("option") and c.get("option") != COMMON_LABEL
+        }
+        if len(labels) > 1:
+            return ask_which_option(level, semester, _ordered_options(labels))
 
     groups: dict = {}
     for c in courses:

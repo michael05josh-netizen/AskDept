@@ -8,6 +8,7 @@ from core.context import build_history_text, build_structured_context, is_empty_
 from core.llm import safe_stream
 from core.retrieval import get_retriever
 from core.routing import analyze_query
+from core.followup import resolve_followup
 
 GREETING_REPLY = (
     "Hello! 👋 I'm **AskDept**, your Computer Engineering department assistant at ABU Zaria.\n\n"
@@ -48,6 +49,7 @@ class Prepared:
 def prepare_answer(question: str, history: list[dict] | None = None) -> Prepared:
     """Everything except the LLM call. Cheap to test, easy to inspect."""
     history = history or []
+    question = resolve_followup(question, history)
     qi = analyze_query(question)
     intent = qi.get("intent", "general_info")
     semantic_q = qi.get("semantic_query", question)
