@@ -234,6 +234,16 @@ async def receive_webhook(request: Request, background: BackgroundTasks):
         payload = json.loads(raw)
     except ValueError:
         return {"status": "ignored"}
+    
+    kinds = []
+    for entry in payload.get("entry", []) or []:
+        for change in entry.get("changes", []) or []:
+            v = change.get("value", {}) or {}
+            kinds.append(
+                f"{change.get('field')}: messages={len(v.get('messages', []) or [])}, "
+                f"statuses={len(v.get('statuses', []) or [])}"
+            )
+    log.info("webhook event: %s", "; ".join(kinds) or "empty")
 
     for msg in wa.extract_messages(payload):
         if msg.get("id") and seen.check_and_add(msg["id"]):
