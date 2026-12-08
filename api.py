@@ -6,6 +6,10 @@ import os
 from contextlib import asynccontextmanager
 import html
 
+import time
+
+from core.suggestions import SUGGESTIONS, parse_options, suggestion_question
+
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, PlainTextResponse
@@ -33,6 +37,20 @@ NOT_TEXT_REPLY = "I can only read text messages for now. Please type your questi
 RATE_LIMIT_REPLY = "You're sending messages very quickly. Please wait a little and try again."
 ERROR_REPLY = "Sorry, something went wrong on my side. Please try again in a moment."
 MEDIA_TYPES = {"audio", "image", "video", "document", "sticker"}
+# Optional: keep the "typing..." animation visible at least this long (seconds).
+# Instant answers (course lists) would otherwise flash it for a split second.
+MIN_TYPING_SECONDS = float(os.getenv("WHATSAPP_MIN_TYPING_SECONDS", "0") or 0)
+MENU_WORDS = {"menu", "help", "start", "suggestions", "options"}
+WELCOME_BODY = (
+    "Hello! 👋 I'm *AskDept*, the Computer Engineering department assistant at ABU Zaria.\n\n"
+    "Tap *Try a question* below, or just type what you want to know. You can ask about "
+    "courses, lecturers' offices, lecture rooms and department information."
+)
+MENU_FALLBACK = (
+    "Hello! 👋 I'm *AskDept*, the Computer Engineering department assistant at ABU Zaria.\n\n"
+    "You can ask me about courses, lecturers' offices, lecture rooms and department information. "
+    "For example: *300 level courses*, *500 level electives* or *graduation credits*."
+)
 
 
 @asynccontextmanager
@@ -175,24 +193,78 @@ def verify_webhook(
         return PlainTextResponse(challenge)
     raise HTTPException(status_code=403, detail="Verification failed")
 
+def _resolve_text(msg: dict) -> str:
+    """Turn a typed message or a tapped button/row into the question to answer."""
+    if msg.get("type") == "text":
+        return (msg.get("text") or "").strip()[:1000]
+    if msg.get("type") == "interactive":
+        rid = msg.get("reply_id") or ""
+        if rid.startswith("opt:"):
+            return rid[4:][:200]
+        question = suggestion_question(rid)
+        if question:
+            return question
+        return (msg.get("reply_title") or "").strip()[:200]
+    return ""
+
+
+def _pace(started: float) -> None:
+    if MIN_TYPING_SECONDS > 0:
+        remaining = MIN_TYPING_SECONDS - (time.monotonic() - started)
+        if remaining > 0:
+            time.sleep(remaining)
+
+
+def _send_menu(phone: str) -> None:
+    rows = [
+        {"id": sid, "title": label, "description": desc}
+        for sid, label, desc, _question in SUGGESTIONS
+    ]
+    ok = wa.send_list(phone, WELCOME_BODY, "Try a question", rows, section_title="Popular questions")
+    if not ok:
+        wa.send_text(phone, MENU_FALLBACK)
+
+
+def _send_options(phone: str, reply: str, options: list[str]) -> None:
+    """Show 'Which option?' as tappable buttons (or a list if there are more than 3)."""
+    intro = reply.split("\n", 1)[0].strip()
+    body = f"{intro}\n\nTap an option below."
+    if len(options) <= 3:
+        ok = wa.send_buttons(phone, body, [(f"opt:{o}", wa.short_title(o, 20)) for o in options])
+    else:
+        rows = [{"id": f"opt:{o}", "title": wa.short_title(o, 24)} for o in options]
+        ok = wa.send_list(phone, body, "Choose an option", rows)
+    if not ok:
+        wa.send_text(phone, wa.to_whatsapp(reply))   # numbered options; typing 1, 2 or 3 works too
+
+
 def handle_message(msg: dict) -> None:
     """Runs in the background: answer one WhatsApp message."""
     phone = msg.get("from")
     if not phone:
         return
 
-    if msg.get("type") != "text":
-        if msg.get("type") in MEDIA_TYPES:
+    mtype = msg.get("type")
+    if mtype not in ("text", "interactive"):
+        if mtype in MEDIA_TYPES:
             wa.send_text(phone, NOT_TEXT_REPLY)
         return
 
-    question = (msg.get("text") or "").strip()[:1000]
+    question = _resolve_text(msg)
     if not question:
         return
 
     key = wa.SessionStore.key(phone)
     if not limiter.allow(key):
         wa.send_text(phone, RATE_LIMIT_REPLY)
+        return
+
+    wa.send_typing(msg.get("id"))          # blue ticks + "typing..." animation
+    started = time.monotonic()
+
+    if question.lower().strip(" !?.") in MENU_WORDS:
+        _pace(started)
+        _send_menu(phone)
         return
 
     try:
@@ -205,6 +277,16 @@ def handle_message(msg: dict) -> None:
     reply = result["reply"]
     sessions.add(key, question, reply)
     log.info("whatsapp user=%s intent=%s strategy=%s", key, result["intent"], result["strategy"])
+    _pace(started)
+
+    if result["intent"] == "greeting":
+        _send_menu(phone)
+        return
+
+    options = parse_options(reply)
+    if len(options) >= 2:
+        _send_options(phone, reply, options)
+        return
 
     for part in wa.split_message(wa.to_whatsapp(reply)):
         wa.send_text(phone, part)

@@ -204,39 +204,148 @@ class SeenIds:
 # -----------------------------------------------------
 # META API
 # -----------------------------------------------------
+SHORT_TITLES = {
+    "Computer Systems & Network": "Systems & Network",
+    "Control & Intelligent Systems": "Control Systems",
+}
+
+
+def short_title(option: str, limit: int = 20) -> str:
+    """Fit an option name into WhatsApp's button / row title limits."""
+    short = SHORT_TITLES.get(option)
+    if short and len(short) <= limit:
+        return short
+    if len(option) <= limit:
+        return option
+    return option[: limit - 1].rstrip() + "…"
+
+
 def extract_messages(payload: dict) -> list[dict]:
     found = []
     for entry in payload.get("entry", []) or []:
         for change in entry.get("changes", []) or []:
             value = change.get("value", {}) or {}
             for m in value.get("messages", []) or []:
-                found.append({
+                item = {
                     "id": m.get("id"),
                     "from": m.get("from"),
                     "type": m.get("type"),
                     "text": (m.get("text") or {}).get("body", ""),
-                })
+                    "reply_id": "",
+                    "reply_title": "",
+                }
+                if m.get("type") == "interactive":
+                    inter = m.get("interactive") or {}
+                    reply = inter.get("button_reply") or inter.get("list_reply") or {}
+                    item["reply_id"] = reply.get("id", "")
+                    item["reply_title"] = reply.get("title", "")
+                found.append(item)
     return found
 
 
-def send_text(to: str, body: str) -> None:
+# ---- payload builders (pure functions, easy to test) ----
+def typing_payload(message_id: str) -> dict:
+    return {
+        "messaging_product": "whatsapp",
+        "status": "read",
+        "message_id": message_id,
+        "typing_indicator": {"type": "text"},
+    }
+
+
+def build_buttons_payload(to: str, body: str, options: list[tuple[str, str]]) -> dict:
+    """options: (id, title) pairs. WhatsApp allows at most 3 buttons, titles up to 20 chars."""
+    buttons = [
+        {"type": "reply", "reply": {"id": oid[:256], "title": title[:20]}}
+        for oid, title in options[:3]
+    ]
+    return {
+        "messaging_product": "whatsapp",
+        "to": to,
+        "type": "interactive",
+        "interactive": {
+            "type": "button",
+            "body": {"text": body[:1024]},
+            "action": {"buttons": buttons},
+        },
+    }
+
+
+def build_list_payload(
+    to: str,
+    body: str,
+    button_label: str,
+    rows: list[dict],
+    section_title: str = "Options",
+    footer: str | None = None,
+) -> dict:
+    """rows: dicts with id, title, optional description. At most 10 rows in total."""
+    clean_rows = []
+    for r in rows[:10]:
+        row = {"id": r["id"][:200], "title": r["title"][:24]}
+        if r.get("description"):
+            row["description"] = r["description"][:72]
+        clean_rows.append(row)
+
+    interactive = {
+        "type": "list",
+        "body": {"text": body[:1024]},
+        "action": {
+            "button": button_label[:20],
+            "sections": [{"title": section_title[:24], "rows": clean_rows}],
+        },
+    }
+    if footer:
+        interactive["footer"] = {"text": footer[:60]}
+    return {
+        "messaging_product": "whatsapp",
+        "to": to,
+        "type": "interactive",
+        "interactive": interactive,
+    }
+
+
+# ---- sending ----
+def _post(payload: dict, what: str) -> bool:
     token = os.getenv("WHATSAPP_ACCESS_TOKEN")
     phone_id = os.getenv("WHATSAPP_PHONE_NUMBER_ID")
-    version = os.getenv("WHATSAPP_API_VERSION", "v23.0")
+    version = os.getenv("WHATSAPP_API_VERSION", "v25.0")
     if not token or not phone_id:
         log.error("WHATSAPP_ACCESS_TOKEN or WHATSAPP_PHONE_NUMBER_ID is not set")
-        return
+        return False
 
     url = f"https://graph.facebook.com/{version}/{phone_id}/messages"
-    payload = {
+    try:
+        r = httpx.post(url, json=payload, headers={"Authorization": f"Bearer {token}"}, timeout=20)
+    except Exception as e:
+        log.error("WhatsApp %s error: %s: %s", what, type(e).__name__, e)
+        return False
+    if r.status_code >= 400:
+        log.error("WhatsApp %s failed: %s %s", what, r.status_code, r.text[:300])
+        return False
+    return True
+
+
+def send_typing(message_id: str | None) -> None:
+    """Mark the incoming message as read (blue ticks) and show 'typing...'.
+    WhatsApp hides the indicator when we reply, or after 25 seconds."""
+    if message_id:
+        _post(typing_payload(message_id), "typing")
+
+
+def send_text(to: str, body: str) -> None:
+    _post({
         "messaging_product": "whatsapp",
         "to": to,
         "type": "text",
         "text": {"preview_url": False, "body": body},
-    }
-    try:
-        r = httpx.post(url, json=payload, headers={"Authorization": f"Bearer {token}"}, timeout=20)
-        if r.status_code >= 400:
-            log.error("WhatsApp send failed: %s %s", r.status_code, r.text[:300])
-    except Exception as e:
-        log.error("WhatsApp send error: %s: %s", type(e).__name__, e)
+    }, "send")
+
+
+def send_buttons(to: str, body: str, options: list[tuple[str, str]]) -> bool:
+    return _post(build_buttons_payload(to, body, options), "buttons")
+
+
+def send_list(to: str, body: str, button_label: str, rows: list[dict],
+              section_title: str = "Options", footer: str | None = None) -> bool:
+    return _post(build_list_payload(to, body, button_label, rows, section_title, footer), "list")
