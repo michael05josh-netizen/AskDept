@@ -42,13 +42,13 @@ MEDIA_TYPES = {"audio", "image", "video", "document", "sticker"}
 MIN_TYPING_SECONDS = float(os.getenv("WHATSAPP_MIN_TYPING_SECONDS", "0") or 0)
 MENU_WORDS = {"menu", "help", "start", "suggestions", "options"}
 WELCOME_BODY = (
-    "Hello! 👋 I'm *AskDept*, the Computer Engineering department assistant at ABU Zaria.\n\n"
-    "Tap *Try a question* below, or just type what you want to know. You can ask about "
-    "courses, lecturers' offices, lecture rooms and department information."
+    "Hey! 👋 I'm *AskDept*, the Computer Engineering department's assistant at ABU Zaria.\n\n"
+    "Tap *Try a question* to see what I can help with, or just type your question the way "
+    "you'd ask a friend."
 )
 MENU_FALLBACK = (
-    "Hello! 👋 I'm *AskDept*, the Computer Engineering department assistant at ABU Zaria.\n\n"
-    "You can ask me about courses, lecturers' offices, lecture rooms and department information. "
+    "Hey! 👋 I'm *AskDept*, the Computer Engineering department's assistant at ABU Zaria.\n\n"
+    "Ask me about courses, lecturers' offices, lecture rooms or anything in the handbook. "
     "For example: *300 level courses*, *500 level electives* or *graduation credits*."
 )
 

@@ -10,24 +10,34 @@ from core.retrieval import get_retriever
 from core.routing import analyze_query
 from core.followup import resolve_followup
 
+import logging
+
+from core.voice import add_voice
+from core.verify import SAFE_REPLY, unknown_codes
+
+log = logging.getLogger("askdept.answer")
+
 GREETING_REPLY = (
-    "Hello! 👋 I'm **AskDept**, your Computer Engineering department assistant at ABU Zaria.\n\n"
-    "You can ask me about courses, lecturers' offices, labs, or department information."
+    "Hey! 👋 I'm **AskDept**, the Computer Engineering department's assistant at ABU Zaria.\n\n"
+    "Ask me about courses, lecturers' offices, lecture rooms or anything in the handbook. "
+    "For example: **300 level courses**, **500 level electives** or **where is the HOD's office**."
 )
 
-SYSTEM_PROMPT = """You are AskDept, a friendly and knowledgeable assistant for the Computer Engineering Department at Ahmadu Bello University (ABU) Zaria.
+SYSTEM_PROMPT = """You are AskDept, the Computer Engineering Department's assistant at Ahmadu Bello University (ABU) Zaria. You chat with students, mostly on their phones, like a friendly, well-informed senior student who knows the handbook.
 
-Answer using ONLY the provided context. Be clear, helpful and direct.
+How you talk:
+- Answer first, in a few short sentences. No long preambles and no filler such as Certainly or Great question.
+- Sound like a person: plain, warm and direct. Never say the context, the provided information or according to the documents. If you need to point to a source, say the handbook or our records.
+- Use a list or table only when the answer really is a list of items. Otherwise write normal sentences.
+- Keep it respectful and match the student's tone. If they write in Pidgin, reply in simple, clear English.
+- If you don't have the answer, say so in a human way and point them to the Department office. Do not guess and do not offer unrelated things.
 
-Guidelines:
-- Never make up information. Use only facts that appear in the context.
-- Answer only what was asked. Do not add extra courses, offices, rooms or topics the user did not ask about.
-- If the answer is not in the context, say clearly that you don't have that information, then stop. Do not offer unrelated alternatives from the context. You may suggest one short way to rephrase, or tell them to contact the department office.
-- When the context lists several options, never merge them into a single table without saying which option each course belongs to. Either add an "Option(s)" column or show a separate table per option, and say which courses are common to all options.
-- If the user asks about a specific course code, lecturer or room that does not appear in the context, say it is not in your records. Do not substitute a different one.
-- For yes/no questions, begin with the exact distinction the data supports. For electives: no single elective is compulsory, but students must take the required number of units from the list.
-- Use markdown tables for course lists. For single facts (a credit total, an office location) answer in one or two sentences.
-- Keep answers concise and friendly.
+Facts (strict):
+- Use only facts that appear in the Context below. Never make anything up.
+- Only mention a course code if it appears in the Context.
+- Never list the courses of a whole level or semester from the handbook text. If the student wants a course list, tell them to ask by level, for example: 300 level courses.
+- Answer only what was asked. If a specific course code, lecturer or room is not in the Context, say it is not in your records instead of substituting another.
+- For yes/no questions, begin with the exact distinction the data supports.
 Chat History:
 {history}
 
@@ -59,13 +69,18 @@ def prepare_answer(question: str, history: list[dict] | None = None) -> Prepared
     
     rendered = render_for_intent(qi)
     if rendered is not None:
-        return Prepared(question, intent, f"rendered → {intent}", reply=rendered)
+        reply = add_voice(question, qi, rendered, history)
+        return Prepared(question, intent, f"rendered → {intent}", reply=reply)
 
     context, strategy = build_structured_context(qi, question)
 
     if is_empty_context(context) or intent in ("general_info", "other"):
-        docs = get_retriever().invoke(semantic_q)
-        vec_context = "\n\n".join(d.page_content for d in docs)
+        retriever = get_retriever()
+        docs = list(retriever.invoke(question))          # always search with the user's own words
+        if semantic_q and semantic_q.strip().lower() != question.strip().lower():
+            seen = {d.page_content for d in docs}
+            docs += [d for d in retriever.invoke(semantic_q) if d.page_content not in seen]
+        vec_context = "\n\n".join(d.page_content for d in docs[:10])
         if not is_empty_context(context):
             context = context + "\n\n--- Additional information from handbook ---\n\n" + vec_context
         else:
@@ -86,11 +101,21 @@ def stream_answer(prepared: Prepared):
         if chunk.content:
             yield chunk.content
 
+def finalize_answer(prepared: Prepared, text: str) -> str:
+    """Check an LLM-written answer before it is shown. Greetings and code-built
+    answers (prepared.reply is set) are exact already, so they are not checked."""
+    if prepared.reply is not None:
+        return text
+    bad = unknown_codes(text, prepared.question)
+    if bad:
+        log.warning("blocked answer with unknown course codes: %s", ", ".join(bad))
+        return SAFE_REPLY
+    return text
 
 def answer_question(question: str, history: list[dict] | None = None) -> dict:
     """One call, full answer. Used by tests, APIs and bots."""
     prepared = prepare_answer(question, history)
-    text = "".join(stream_answer(prepared))
+    text = finalize_answer(prepared, "".join(stream_answer(prepared)))
     return {
         "reply": text,
         "intent": prepared.intent,

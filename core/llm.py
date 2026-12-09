@@ -26,6 +26,14 @@ llm_sync = ChatGroq(
     request_timeout=30,
 )
 
+llm_voice = ChatGroq(
+    groq_api_key=GROQ_API_KEY,
+    model=GROQ_MODEL,
+    temperature=0.7,
+    streaming=False,
+    max_retries=1,
+    request_timeout=12,
+)
 
 def safe_stream(messages):
     """Stream the answer; on failure yield a friendly message instead of crashing."""

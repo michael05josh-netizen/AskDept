@@ -67,7 +67,7 @@ def render_courses(level: str, semester: str | None = None, option: str | None =
         scope += f", {semester} semester"
     if option:
         scope += f", {option} option"
-    parts = [f"Here are the **{scope}** courses:\n"]
+    parts = [f"**{scope[0].upper() + scope[1:]} courses**\n"]
 
     for sem, opt in sorted(groups, key=sort_key):
         group = groups[(sem, opt)]

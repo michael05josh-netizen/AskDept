@@ -3,7 +3,7 @@ import os
 
 import streamlit as st
 
-from core.answer import prepare_answer, stream_answer
+from core.answer import finalize_answer, prepare_answer, stream_answer
 from core.data import classrooms_db, curriculum_stats, offices_db
 from core.retrieval import get_retriever, rebuild_index
 from core.suggestions import SUGGESTIONS, parse_options
@@ -154,14 +154,10 @@ if question:
         if remaining > 0:
             time.sleep(remaining)          # the typing dots stay visible meanwhile
 
-        answer_text = ""
-        for piece in stream_answer(prepared):
-            answer_text += piece
-            placeholder.markdown(answer_text)
-
+        answer_text = finalize_answer(prepared, "".join(stream_answer(prepared)))
         if not answer_text:
             answer_text = "Sorry, I couldn't produce an answer. Please try again."
-            placeholder.markdown(answer_text)
+        placeholder.markdown(answer_text)
 
     st.session_state.chat_history.append(
         {"user": question, "assistant": answer_text, "intent": prepared.intent}
