@@ -1,120 +1,353 @@
 [
-  {"id": "greet-1", "category": "routing", "question": "hello", "expect_intent": "greeting"},
-
-  {"id": "c300-sem1", "category": "courses", "question": "list 300 level first semester courses",
-   "expect_intent": "list_courses",
-   "context_includes": ["COEN303", "COEN307", "EEEN301", "GENS301"],
-   "context_excludes": ["COEN302", "COEN304"]},
-
-  {"id": "c300-both", "category": "courses", "question": "what are the 300lvl courses",
-   "expect_intent": "list_courses",
-   "context_includes": ["COEN303", "COEN302", "COEN318"]},
-
-  {"id": "c300-word-level", "category": "courses", "question": "level 300 courses",
-   "expect_intent": "list_courses",
-   "context_includes": ["COEN303", "COEN302"]},
-
-  {"id": "c200-sem1", "category": "courses", "question": "200 level first semester courses",
-   "expect_intent": "list_courses",
-   "context_includes": ["200 Level"]},
-
-  {"id": "c100-short", "category": "courses", "question": "show me 100L courses",
-   "expect_intent": "list_courses",
-   "context_includes": ["100 Level"]},
-
-  {"id": "c400-ai-sem2", "category": "options", "question": "400 level AI option second semester courses",
-   "expect_intent": "list_courses",
-   "context_includes": ["ENGG498"]},
-
-  {"id": "c400-net-sem2", "category": "options", "question": "400 level network option second semester courses",
-   "expect_intent": "list_courses",
-   "context_includes": ["ENGG498"]},
-
-  {"id": "c400-ai-sem1", "category": "options", "question": "400 level first semester AI courses",
-   "expect_intent": "list_courses",
-   "context_includes": ["COEN433", "COEN435"],
-   "context_excludes": ["COEN455", "COEN461"]},
-
-  {"id": "c400-all", "category": "options", "question": "400 level courses",
-   "expect_intent": "list_courses",
-   "context_includes": ["COEN431", "COEN455", "COEN461", "ENGG498"]},
-
-  {"id": "c400-sem2-once", "category": "options", "question": "400 level second semester courses",
-   "expect_intent": "list_courses",
-   "context_count": {"ENGG498": 1}},
-
-  {"id": "c500-ai-sem1", "category": "options", "question": "500 level first semester AI courses",
-   "expect_intent": "list_courses",
-   "context_includes": ["COEN541", "COEN543", "ENGG597"]},
-
-  {"id": "c500-ai-sem2", "category": "options", "question": "500 level second semester AI courses",
-   "expect_intent": "list_courses",
-   "context_includes": ["COEN542", "COEN552", "ENGG598"],
-   "context_excludes": ["COEN556", "COEN558"]},
-
-  {"id": "c500-sem2-labelled", "category": "options", "question": "500 level second semester courses",
-   "expect_intent": "list_courses",
-   "context_includes": ["OPTION: AI", "COEN542", "COEN556"]},
-
-  {"id": "elec-1", "category": "electives", "question": "500 level electives",
-   "expect_intent": "list_electives",
-   "context_includes": ["COEN571", "4 units"]},
-
-  {"id": "elec-2", "category": "electives", "question": "what electives can I take",
-   "expect_intent": "list_electives",
-   "context_includes": ["COEN572"]},
-
-  {"id": "elec-3", "category": "electives", "question": "are electives compulsory",
-   "expect_intent": "list_electives",
-   "context_includes": ["4 units"]},
-
-  {"id": "code-1", "category": "single-course", "question": "what is COEN435",
-   "expect_intent": "find_course",
-   "context_includes": ["Machine Learning Fundamentals"]},
-
-  {"id": "code-spaced", "category": "single-course", "question": "what is COEN 435",
-   "expect_intent": "find_course",
-   "context_includes": ["Machine Learning Fundamentals"]},
-
-  {"id": "code-prereq", "category": "single-course", "question": "what is the prerequisite for COEN543",
-   "expect_intent": "find_course",
-   "context_includes": ["Deep Learning Fundamentals", "COEN435"]},
-
-  {"id": "code-unknown", "category": "refusal-routing", "question": "what is COEN301",
-   "expect_intent": "general_info",
-   "expect_no_structured_context": true},
-
-  {"id": "office-1", "category": "offices", "question": "where is Dr Ore-Ajayi's office",
-   "expect_intent": "find_office",
-   "context_includes": ["Ajayi"]},
-
-  {"id": "office-hod", "category": "offices", "question": "who is the HOD",
-   "expect_intent": "find_office"},
-
-  {"id": "no-false-office", "category": "routing", "question": "what is the grading method",
-   "expect_intent": "general_info"},
-
-  {"id": "handbook-credits", "category": "routing", "question": "how many credit units are required for graduation",
-   "expect_intent": "general_info"},
-
-  {"id": "room-500", "category": "rooms", "question": "where is the 500 level classroom",
-   "expect_intent": "find_room",
-   "context_excludes": ["couldn't find a specific room"]},
-
-  {"id": "gap-title-search", "category": "known-gap", "question": "tell me about control engineering II",
-   "expect_intent": "find_course",
-   "context_includes": ["COEN463"],
-   "known_gap": true},
-     {"id": "c300-L-prefix", "category": "courses", "question": "L300 second semester courses",
-   "expect_intent": "list_courses",
-   "context_includes": ["COEN302", "COEN318"],
-   "context_excludes": ["COEN303"]},
-
-  {"id": "c500-lvl-prefix", "category": "courses", "question": "lvl 500 AI courses",
-   "expect_intent": "list_courses",
-   "context_includes": ["COEN541"]},
-
-  {"id": "c400-dash", "category": "courses", "question": "400-level first semester courses",
-   "expect_intent": "list_courses",
-   "context_includes": ["COEN431"]}
+  {
+    "id": "greet-1",
+    "category": "routing",
+    "question": "hello",
+    "expect_intent": "greeting"
+  },
+  {
+    "id": "c300-sem1",
+    "category": "courses",
+    "question": "list 300 level first semester courses",
+    "expect_intent": "list_courses",
+    "context_includes": [
+      "COEN303",
+      "COEN307",
+      "EEEN301",
+      "GENS301"
+    ],
+    "context_excludes": [
+      "COEN302",
+      "COEN304"
+    ]
+  },
+  {
+    "id": "c300-both",
+    "category": "courses",
+    "question": "what are the 300lvl courses",
+    "expect_intent": "list_courses",
+    "context_includes": [
+      "COEN303",
+      "COEN302",
+      "COEN318"
+    ]
+  },
+  {
+    "id": "c300-word-level",
+    "category": "courses",
+    "question": "level 300 courses",
+    "expect_intent": "list_courses",
+    "context_includes": [
+      "COEN303",
+      "COEN302"
+    ]
+  },
+  {
+    "id": "c200-sem1",
+    "category": "courses",
+    "question": "200 level first semester courses",
+    "expect_intent": "list_courses",
+    "context_includes": [
+      "200 Level"
+    ]
+  },
+  {
+    "id": "c100-short",
+    "category": "courses",
+    "question": "show me 100L courses",
+    "expect_intent": "list_courses",
+    "context_includes": [
+      "100 Level"
+    ]
+  },
+  {
+    "id": "c400-ai-sem2",
+    "category": "options",
+    "question": "400 level AI option second semester courses",
+    "expect_intent": "list_courses",
+    "context_includes": [
+      "ENGG498"
+    ]
+  },
+  {
+    "id": "c400-net-sem2",
+    "category": "options",
+    "question": "400 level network option second semester courses",
+    "expect_intent": "list_courses",
+    "context_includes": [
+      "ENGG498"
+    ]
+  },
+  {
+    "id": "c400-ai-sem1",
+    "category": "options",
+    "question": "400 level first semester AI courses",
+    "expect_intent": "list_courses",
+    "context_includes": [
+      "COEN433",
+      "COEN435"
+    ],
+    "context_excludes": [
+      "COEN455",
+      "COEN461"
+    ]
+  },
+  {
+    "id": "c400-all",
+    "category": "options",
+    "question": "400 level courses",
+    "expect_intent": "list_courses",
+    "context_includes": [
+      "COEN431",
+      "COEN455",
+      "COEN461",
+      "ENGG498"
+    ]
+  },
+  {
+    "id": "c400-sem2-once",
+    "category": "options",
+    "question": "400 level second semester courses",
+    "expect_intent": "list_courses",
+    "context_count": {
+      "ENGG498": 1
+    }
+  },
+  {
+    "id": "c500-ai-sem1",
+    "category": "options",
+    "question": "500 level first semester AI courses",
+    "expect_intent": "list_courses",
+    "context_includes": [
+      "COEN541",
+      "COEN543",
+      "ENGG597"
+    ]
+  },
+  {
+    "id": "c500-ai-sem2",
+    "category": "options",
+    "question": "500 level second semester AI courses",
+    "expect_intent": "list_courses",
+    "context_includes": [
+      "COEN542",
+      "COEN552",
+      "ENGG598"
+    ],
+    "context_excludes": [
+      "COEN556",
+      "COEN558"
+    ]
+  },
+  {
+    "id": "c500-sem2-labelled",
+    "category": "options",
+    "question": "500 level second semester courses",
+    "expect_intent": "list_courses",
+    "context_includes": [
+      "OPTION: AI",
+      "COEN542",
+      "COEN556"
+    ]
+  },
+  {
+    "id": "elec-1",
+    "category": "electives",
+    "question": "500 level electives",
+    "expect_intent": "list_electives",
+    "context_includes": [
+      "COEN571",
+      "4 units"
+    ]
+  },
+  {
+    "id": "elec-2",
+    "category": "electives",
+    "question": "what electives can I take",
+    "expect_intent": "list_electives",
+    "context_includes": [
+      "COEN572"
+    ]
+  },
+  {
+    "id": "elec-3",
+    "category": "electives",
+    "question": "are electives compulsory",
+    "expect_intent": "list_electives",
+    "context_includes": [
+      "4 units"
+    ]
+  },
+  {
+    "id": "code-1",
+    "category": "single-course",
+    "question": "what is COEN435",
+    "expect_intent": "find_course",
+    "context_includes": [
+      "Machine Learning Fundamentals"
+    ]
+  },
+  {
+    "id": "code-spaced",
+    "category": "single-course",
+    "question": "what is COEN 435",
+    "expect_intent": "find_course",
+    "context_includes": [
+      "Machine Learning Fundamentals"
+    ]
+  },
+  {
+    "id": "code-prereq",
+    "category": "single-course",
+    "question": "what is the prerequisite for COEN543",
+    "expect_intent": "find_course",
+    "context_includes": [
+      "Deep Learning Fundamentals",
+      "COEN435"
+    ]
+  },
+  {
+    "id": "code-unknown",
+    "category": "refusal-routing",
+    "question": "what is COEN301",
+    "expect_intent": "general_info",
+    "expect_no_structured_context": true
+  },
+  {
+    "id": "office-1",
+    "category": "offices",
+    "question": "where is Dr Ore-Ajayi's office",
+    "expect_intent": "find_office",
+    "context_includes": [
+      "Ajayi"
+    ]
+  },
+  {
+    "id": "office-hod",
+    "category": "offices",
+    "question": "who is the HOD",
+    "expect_intent": "find_office"
+  },
+  {
+    "id": "no-false-office",
+    "category": "routing",
+    "question": "what is the grading method",
+    "expect_intent": "grading",
+    "context_includes": [
+      "70-100",
+      "First Class",
+      "Fail"
+    ]
+  },
+  {
+    "id": "handbook-credits",
+    "category": "routing",
+    "question": "how many credit units are required for graduation",
+    "expect_intent": "general_info"
+  },
+  {
+    "id": "room-500",
+    "category": "rooms",
+    "question": "where is the 500 level classroom",
+    "expect_intent": "find_room",
+    "context_excludes": [
+      "couldn't find a specific room"
+    ]
+  },
+  {
+    "id": "gap-title-search",
+    "category": "known-gap",
+    "question": "tell me about control engineering II",
+    "expect_intent": "find_course",
+    "context_includes": [
+      "COEN463"
+    ],
+    "known_gap": true
+  },
+  {
+    "id": "c300-L-prefix",
+    "category": "courses",
+    "question": "L300 second semester courses",
+    "expect_intent": "list_courses",
+    "context_includes": [
+      "COEN302",
+      "COEN318"
+    ],
+    "context_excludes": [
+      "COEN303"
+    ]
+  },
+  {
+    "id": "c500-lvl-prefix",
+    "category": "courses",
+    "question": "lvl 500 AI courses",
+    "expect_intent": "list_courses",
+    "context_includes": [
+      "COEN541"
+    ]
+  },
+  {
+    "id": "c400-dash",
+    "category": "courses",
+    "question": "400-level first semester courses",
+    "expect_intent": "list_courses",
+    "context_includes": [
+      "COEN431"
+    ]
+  },
+  {
+    "id": "grading-first-class",
+    "category": "policy",
+    "question": "what cgpa is first class",
+    "expect_intent": "grading",
+    "context_includes": [
+      "4.50-5.00"
+    ]
+  },
+  {
+    "id": "gpa-calc-not-grading",
+    "category": "policy",
+    "question": "how is GPA calculated",
+    "expect_intent": "general_info"
+  },
+  {
+    "id": "c400-typo-lvll",
+    "category": "typos",
+    "question": "400lvll courses",
+    "expect_intent": "list_courses",
+    "context_includes": [
+      "COEN431",
+      "COEN455"
+    ]
+  },
+  {
+    "id": "c300-typo-semster",
+    "category": "typos",
+    "question": "300 level first semster courses",
+    "expect_intent": "list_courses",
+    "context_includes": [
+      "COEN303"
+    ],
+    "context_excludes": [
+      "COEN302"
+    ]
+  },
+  {
+    "id": "dependents-maths",
+    "category": "routing",
+    "question": "if i failed maths 241 will it affect any future course",
+    "expect_intent": "dependents"
+  },
+  {
+    "id": "options-list",
+    "category": "routing",
+    "question": "what are the options in computer engineering",
+    "expect_intent": "list_options"
+  },
+  {
+    "id": "opinion-hardest",
+    "category": "routing",
+    "question": "What's the hardest course In 300lvl",
+    "expect_intent": "opinion"
+  }
 ]

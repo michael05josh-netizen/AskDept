@@ -72,12 +72,20 @@ def _load_json_list(filename: str, key: str) -> list:
     except Exception as e:
         log.warning("Could not load %s: %s", filename, e)
         return []
-
+def _load_policies() -> dict:
+    path = os.path.join(STRUCTURED_DIR, "policies.json")
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as e:
+        log.warning("Could not load policies.json: %s", e)
+        return {}
 
 # Loaded once when the module is first imported
 curriculum_db = load_curriculum()
 classrooms_db = _load_json_list("classrooms.json", "rooms")
 offices_db    = _load_json_list("offices.json", "offices")
+policies_db = _load_policies()
 
 
 def curriculum_stats() -> tuple[int, int]:
@@ -239,3 +247,67 @@ def search_offices(query: str) -> list[dict]:
             seen.add(key)
             unique_results.append(r)
     return unique_results
+
+# -----------------------------------------------------
+# COURSE CODES, PREREQUISITE GRAPH, OPTIONS
+# -----------------------------------------------------
+CODE_ALIASES = {"MATHS": "MATH", "STATS": "STAT"}
+_CODE_REF = re.compile(r"[A-Za-z]{3,4}[\s\-]?\d{3}[A-Za-z]?")
+
+
+def canonical_code(prefix: str, digits: str) -> str:
+    p = prefix.upper()
+    return CODE_ALIASES.get(p, p) + digits.upper()
+
+
+def _unique_data() -> list:
+    return list({id(d): d for d in curriculum_db.values()}.values())
+
+
+def _build_known_and_graph():
+    known, deps = set(), {}
+    for data in _unique_data():
+        for c in data.get("courses", []):
+            code = _norm_code(c.get("code", ""))
+            known.add(code)
+            for m in _CODE_REF.finditer(str(c.get("prerequisite", ""))):
+                pre = _norm_code(m.group(0))
+                known.add(pre)
+                deps.setdefault(pre, set()).add(code)
+    return known, deps
+
+
+KNOWN_CODES, _DEPENDENTS = _build_known_and_graph()
+
+
+def is_known_code(code: str) -> bool:
+    return _norm_code(code) in KNOWN_CODES
+
+
+def get_dependents(code: str) -> list[dict]:
+    """Courses that list `code` as a prerequisite: directly (depth 1) or down the chain."""
+    start = _norm_code(code)
+    seen, found, frontier, depth = {start}, [], [start], 0
+    while frontier:
+        depth += 1
+        nxt = []
+        for c in frontier:
+            for d in sorted(_DEPENDENTS.get(c, ())):
+                if d not in seen:
+                    seen.add(d)
+                    nxt.append(d)
+                    found.append({**(get_single_course(d) or {"code": d}), "depth": depth})
+        frontier = nxt
+    return found
+
+
+def get_options() -> dict:
+    """Option names and the levels where the curriculum splits into options."""
+    by_level = {}
+    for (lvl, _sem, opt) in curriculum_db:
+        if not _is_common(opt):
+            by_level.setdefault(lvl, set()).add(opt)
+    return {
+        "options": sorted({o for s in by_level.values() for o in s}),
+        "levels": sorted(by_level),
+    }

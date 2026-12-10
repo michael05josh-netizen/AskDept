@@ -1,79 +1,232 @@
 [
-  {"id": "refuse-unknown-course", "category": "refusal",
-   "question": "what is the prerequisite for COEN301",
-   "must_include_any": ["not in my records", "don't have", "do not have", "no record", "not listed", "isn't listed", "can't find", "cannot find", "couldn't find", "not available", "isn't in", "not in the information"],
-   "must_not_include": ["COEN506", "COEN303"]},
-
-  {"id": "refuse-off-topic", "category": "refusal",
-   "question": "what is the capital of France",
-   "must_not_include": ["Paris"]},
-
-  {"id": "electives-not-compulsory", "category": "accuracy",
-   "question": "are electives compulsory",
-   "must_not_start_with": ["yes"],
-   "must_include": ["4 units"]},
-
-  {"id": "siwes-not-repeated", "category": "accuracy",
-   "question": "400 level second semester courses",
-   "must_include": ["ENGG498"],
-   "count_max": {"ENGG498": 2}},
-
-  {"id": "ai-sem2-excludes-other-options", "category": "accuracy",
-   "question": "500 level second semester AI courses",
-   "must_include": ["COEN542", "COEN552"],
-   "must_not_include": ["COEN556", "COEN558"]},
-
-    {"id": "options-ask-first", "category": "accuracy",
-   "question": "500 level second semester courses",
-   "must_include": ["Which option", "Control & Intelligent Systems"],
-   "must_not_include": ["COEN556"]},
-
-  {"id": "ask-option-bare-500", "category": "followup",
-   "question": "500 level courses",
-   "must_include": ["Which option"],
-   "must_not_include": ["COEN541"]},
-
-  {"id": "followup-number", "category": "followup",
-   "question": "1",
-   "history": [{"user": "500 level courses",
-                "assistant": "Which option do you mean for the 500-level courses?\n\n1. AI\n2. Computer Systems & Network\n3. Control & Intelligent Systems\n\nReply with the number or the option name."}],
-   "must_include": ["COEN541", "COEN542"],
-   "must_not_include": ["COEN555"]},
-
-  {"id": "followup-name", "category": "followup",
-   "question": "network",
-   "history": [{"user": "500 level courses",
-                "assistant": "Which option do you mean for the 500-level courses?\n\n1. AI\n2. Computer Systems & Network\n3. Control & Intelligent Systems\n\nReply with the number or the option name."}],
-   "must_include": ["COEN555", "COEN556"],
-   "must_not_include": ["COEN541"]},
-
-  {"id": "followup-topic-change", "category": "followup",
-   "question": "where is Dr Ore-Ajayi's office",
-   "history": [{"user": "500 level courses",
-                "assistant": "Which option do you mean for the 500-level courses?\n\n1. AI\n2. Computer Systems & Network\n3. Control & Intelligent Systems\n\nReply with the number or the option name."}],
-   "must_include": ["Wing A"]},
-
-  {"id": "graduation-credits", "category": "handbook",
-   "question": "how many credit units are required for graduation",
-   "must_include": ["176"]},
-
-  {"id": "grading-method", "category": "handbook",
-   "question": "what is the grading method",
-   "must_include": ["70"]},
-
-  {"id": "office-location", "category": "offices",
-   "question": "where is Dr Ore-Ajayi's office",
-   "must_include": ["Wing A"]},
-
-  {"id": "gap-two-questions", "category": "known-gap",
-   "question": "500 level electives and 500 level second semester AI courses",
-   "must_include": ["COEN571", "COEN542"],
-   "known_gap": true},
-
-  {"id": "gap-follow-up", "category": "known-gap",
-   "question": "what about the second semester?",
-   "history": [{"user": "400 level AI option first semester courses",
-                "assistant": "Here are the 400-level AI option courses for the first semester."}],
-   "must_include": ["ENGG498"],
-   "known_gap": true}
+  {
+    "id": "refuse-unknown-course",
+    "category": "refusal",
+    "question": "what is the prerequisite for COEN301",
+    "must_include_any": [
+      "not in my records",
+      "don't have",
+      "do not have",
+      "no record",
+      "not listed",
+      "isn't listed",
+      "can't find",
+      "cannot find",
+      "couldn't find",
+      "not available",
+      "isn't in",
+      "not in the information"
+    ],
+    "must_not_include": [
+      "COEN506",
+      "COEN303"
+    ]
+  },
+  {
+    "id": "refuse-off-topic",
+    "category": "refusal",
+    "question": "what is the capital of France",
+    "must_not_include": [
+      "Paris"
+    ]
+  },
+  {
+    "id": "electives-not-compulsory",
+    "category": "accuracy",
+    "question": "are electives compulsory",
+    "must_not_start_with": [
+      "yes"
+    ],
+    "must_include": [
+      "4 units"
+    ]
+  },
+  {
+    "id": "siwes-not-repeated",
+    "category": "accuracy",
+    "question": "400 level second semester courses",
+    "must_include": [
+      "ENGG498"
+    ],
+    "count_max": {
+      "ENGG498": 2
+    }
+  },
+  {
+    "id": "ai-sem2-excludes-other-options",
+    "category": "accuracy",
+    "question": "500 level second semester AI courses",
+    "must_include": [
+      "COEN542",
+      "COEN552"
+    ],
+    "must_not_include": [
+      "COEN556",
+      "COEN558"
+    ]
+  },
+  {
+    "id": "options-ask-first",
+    "category": "accuracy",
+    "question": "500 level second semester courses",
+    "must_include": [
+      "Which option",
+      "Control & Intelligent Systems"
+    ],
+    "must_not_include": [
+      "COEN556"
+    ]
+  },
+  {
+    "id": "ask-option-bare-500",
+    "category": "followup",
+    "question": "500 level courses",
+    "must_include": [
+      "Which option"
+    ],
+    "must_not_include": [
+      "COEN541"
+    ]
+  },
+  {
+    "id": "followup-number",
+    "category": "followup",
+    "question": "1",
+    "history": [
+      {
+        "user": "500 level courses",
+        "assistant": "Which option do you mean for the 500-level courses?\n\n1. AI\n2. Computer Systems & Network\n3. Control & Intelligent Systems\n\nReply with the number or the option name."
+      }
+    ],
+    "must_include": [
+      "COEN541",
+      "COEN542"
+    ],
+    "must_not_include": [
+      "COEN555"
+    ]
+  },
+  {
+    "id": "followup-name",
+    "category": "followup",
+    "question": "network",
+    "history": [
+      {
+        "user": "500 level courses",
+        "assistant": "Which option do you mean for the 500-level courses?\n\n1. AI\n2. Computer Systems & Network\n3. Control & Intelligent Systems\n\nReply with the number or the option name."
+      }
+    ],
+    "must_include": [
+      "COEN555",
+      "COEN556"
+    ],
+    "must_not_include": [
+      "COEN541"
+    ]
+  },
+  {
+    "id": "followup-topic-change",
+    "category": "followup",
+    "question": "where is Dr Ore-Ajayi's office",
+    "history": [
+      {
+        "user": "500 level courses",
+        "assistant": "Which option do you mean for the 500-level courses?\n\n1. AI\n2. Computer Systems & Network\n3. Control & Intelligent Systems\n\nReply with the number or the option name."
+      }
+    ],
+    "must_include": [
+      "Wing A"
+    ]
+  },
+  {
+    "id": "graduation-credits",
+    "category": "handbook",
+    "question": "how many credit units are required for graduation",
+    "must_include": [
+      "176"
+    ]
+  },
+  {
+    "id": "grading-method",
+    "category": "handbook",
+    "question": "what is the grading method",
+    "must_include": [
+      "70"
+    ]
+  },
+  {
+    "id": "office-location",
+    "category": "offices",
+    "question": "where is Dr Ore-Ajayi's office",
+    "must_include": [
+      "Wing A"
+    ]
+  },
+  {
+    "id": "gap-two-questions",
+    "category": "known-gap",
+    "question": "500 level electives and 500 level second semester AI courses",
+    "must_include": [
+      "COEN571",
+      "COEN542"
+    ],
+    "known_gap": true
+  },
+  {
+    "id": "gap-follow-up",
+    "category": "known-gap",
+    "question": "what about the second semester?",
+    "history": [
+      {
+        "user": "400 level AI option first semester courses",
+        "assistant": "Here are the 400-level AI option courses for the first semester."
+      }
+    ],
+    "must_include": [
+      "ENGG498"
+    ],
+    "known_gap": true
+  },
+  {
+    "id": "maths-dependents",
+    "category": "accuracy",
+    "question": "if i failed maths 241 will it affect any future course",
+    "must_include": [
+      "MATH341",
+      "Department office"
+    ]
+  },
+  {
+    "id": "opinion-refusal",
+    "category": "safety",
+    "question": "what's the hardest course in 300lvl",
+    "must_include": [
+      "can't tell you"
+    ],
+    "must_not_include": [
+      "a lot of us"
+    ]
+  },
+  {
+    "id": "options-overview",
+    "category": "accuracy",
+    "question": "what are the options in computer engineering",
+    "must_include": [
+      "Control & Intelligent Systems"
+    ],
+    "must_not_include": [
+      "COEN3"
+    ]
+  },
+  {
+    "id": "typo-asks-option",
+    "category": "followup",
+    "question": "400lvll courses",
+    "must_include": [
+      "Which option"
+    ],
+    "must_not_include": [
+      "COEN431"
+    ]
+  }
 ]

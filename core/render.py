@@ -1,10 +1,14 @@
 """Deterministic answers for structured data: exact, instant, no LLM.
 No Streamlit imports here."""
-from core.data import curriculum_db, get_courses, get_single_course
+import re
+
+from core.data import (
+    curriculum_db, get_courses, get_dependents, get_options, get_single_course,
+    is_known_code, policies_db,
+)
 
 COMMON_LABEL = "Common to all options"
 _SEM_ORDER = {"first": 0, "second": 1}
-
 OPTION_ORDER = ["AI", "Computer Systems & Network", "Control & Intelligent Systems"]
 CLARIFY_PREFIX = "Which option"
 
@@ -41,6 +45,9 @@ def _table(courses: list[dict]) -> str:
     return "\n".join(lines)
 
 
+# -----------------------------------------------------
+# COURSES
+# -----------------------------------------------------
 def render_courses(level: str, semester: str | None = None, option: str | None = None) -> str | None:
     courses = get_courses(level, semester, option)
     if not courses:
@@ -62,22 +69,22 @@ def render_courses(level: str, semester: str | None = None, option: str | None =
         sem, opt = k
         return (_SEM_ORDER.get(sem, 9), opt == COMMON_LABEL, opt)
 
-    scope = f"{level}-level"
+    title = f"{level}-level courses"
     if semester:
-        scope += f", {semester} semester"
+        title += f", {semester} semester"
     if option:
-        scope += f", {option} option"
-    parts = [f"**{scope[0].upper() + scope[1:]} courses**\n"]
+        title += f", {option} option"
+    parts = [f"**{title}**\n"]
 
     for sem, opt in sorted(groups, key=sort_key):
         group = groups[(sem, opt)]
-        title = f"{sem.title()} Semester"
+        heading = f"{sem.title()} Semester"
         if opt:
-            title = f"{opt} — {title}"
+            heading = f"{opt} — {heading}"
         total = group[0].get("total_credit_units")
         if total not in (None, "", "?"):
-            title += f" ({total} units)"
-        parts.append(f"**{title}**\n\n{_table(group)}\n")
+            heading += f" ({total} units)"
+        parts.append(f"**{heading}**\n\n{_table(group)}\n")
 
     return "\n".join(parts)
 
@@ -111,6 +118,79 @@ def render_course(code: str) -> str | None:
     return "\n".join(lines)
 
 
+# -----------------------------------------------------
+# POLICY, PREREQUISITES, OPTIONS, OPINIONS
+# -----------------------------------------------------
+def render_grading() -> str | None:
+    g = policies_db.get("grading_scale")
+    if not g or not g.get("rows"):
+        return None
+    cols = g["columns"]
+    lines = [
+        f"**{g['title']}**\n",
+        "| " + " | ".join(cols) + " |",
+        "|" + "|".join("---" for _ in cols) + "|",
+    ]
+    for row in g["rows"]:
+        lines.append("| " + " | ".join(_cell(c) for c in row) + " |")
+    if g.get("note"):
+        lines.append(f"\n{g['note']}")
+    return "\n".join(lines)
+
+
+def render_dependents(code: str) -> str | None:
+    code = re.sub(r"[\s\-]", "", code).upper()
+    if not is_known_code(code):
+        return None
+    own = get_single_course(code)
+    name = f"{code} ({own['title']})" if own and own.get("title") else code
+    note = (
+        "This only shows which courses list it as a prerequisite. The Handbook's rules on "
+        "carry-overs and re-registration decide what happens next, so confirm with the Department office."
+    )
+    deps = get_dependents(code)
+    if not deps:
+        return f"**{name}**\n\nNo course in my records lists it as a prerequisite.\n\n{note}"
+
+    def rows(items):
+        out = []
+        for c in items:
+            row = dict(c)
+            row["title"] = f"{c.get('title', '')} ({c.get('level', '?')}L, {c.get('semester', '?')} sem)"
+            out.append(row)
+        return out
+
+    direct = [c for c in deps if c["depth"] == 1]
+    later = [c for c in deps if c["depth"] > 1]
+    parts = [f"**Courses that depend on {name}**\n", "Directly:\n", _table(rows(direct))]
+    if later:
+        parts += ["\nFurther down the chain:\n", _table(rows(later))]
+    parts.append(f"\n{note}")
+    return "\n".join(parts)
+
+
+def render_options() -> str | None:
+    info = get_options()
+    if not info["options"]:
+        return None
+    names = _ordered_options(set(info["options"]))
+    levels = " and ".join(f"{l} level" for l in info["levels"])
+    lines = ["**Options in Computer Engineering**\n", f"At {levels}, you follow one of these options:\n"]
+    lines += [f"{i}. {o}" for i, o in enumerate(names, 1)]
+    lines.append("\nTell me an option and a level and I'll show you its courses.")
+    return "\n".join(lines)
+
+
+def render_opinion(level: str | None = None) -> str:
+    target = f"**{level} level courses**" if level else "**300 level courses**"
+    return (
+        "I can't tell you which course is the hardest or the best. That's different for every student, "
+        "and it isn't something I have data on. What I can show you is what each course involves: "
+        "its units, status and prerequisites.\n\n"
+        f"Want me to pull up {target}?"
+    )
+
+
 def render_for_intent(qi: dict) -> str | None:
     """Return a ready-made answer for structured intents, or None to use the LLM."""
     intent = qi.get("intent")
@@ -120,4 +200,12 @@ def render_for_intent(qi: dict) -> str | None:
         return render_electives("500")
     if intent == "find_course" and qi.get("course_code"):
         return render_course(qi["course_code"])
+    if intent == "grading":
+        return render_grading()
+    if intent == "dependents" and qi.get("course_code"):
+        return render_dependents(qi["course_code"])
+    if intent == "list_options":
+        return render_options()
+    if intent == "opinion":
+        return render_opinion(qi.get("level"))
     return None

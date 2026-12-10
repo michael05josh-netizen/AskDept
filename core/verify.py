@@ -5,9 +5,14 @@ import re
 from core.data import curriculum_db
 
 SAFE_REPLY = (
-    "I'm not fully sure about that one, and I'd rather not guess. "
-    "Try asking by level, for example **300 level courses**, "
-    "or check with the Department office."
+    "I couldn't confirm that from the department's records, so I'd rather not guess. "
+    "You could ask about a specific course code, or check with the Department office."
+)
+
+LIST_REPLY = (
+    "That looks like a list of courses, and I'd rather give you the exact list from the "
+    "department's records. Ask me by level, for example **300 level courses**, "
+    "or tell me an option and a level."
 )
 
 _CODE = re.compile(r"\b([A-Za-z]{3,4})[\s\-]?(\d{3})([A-Za-z]?)\b")
@@ -42,3 +47,17 @@ def unknown_codes(answer: str, question: str = "") -> list[str]:
         if code not in KNOWN_CODES and code not in asked and code not in bad:
             bad.append(code)
     return bad
+
+
+def listed_codes(answer: str, question: str = "") -> list[str]:
+    """Known course codes an answer mentions that the user did not mention themselves.
+    Three or more means the model is listing courses from handbook text."""
+    asked = {_norm(*m.groups()) for m in _CODE.finditer(question or "")}
+    found = []
+    for m in _CODE.finditer(answer or ""):
+        if not m.group(1).isupper():
+            continue
+        code = _norm(*m.groups())
+        if code in KNOWN_CODES and code not in asked and code not in found:
+            found.append(code)
+    return found

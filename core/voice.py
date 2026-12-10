@@ -18,14 +18,15 @@ log = logging.getLogger("askdept.voice")
 # "llm": the model writes the lead-in | "templates": varied fixed phrases, no model call | "off"
 VOICE_MODE = os.getenv("ASKDEPT_VOICE", "llm").strip().lower()
 
-VOICE_SYSTEM = """You are AskDept, the friendly assistant of the Computer Engineering Department at ABU Zaria, chatting with a student on their phone.
+VOICE_SYSTEM = """You are AskDept, the AI assistant of the Computer Engineering Department at ABU Zaria, chatting with a student on their phone.
 
 You will be told what the student asked and what an exact answer block contains. The block is shown to the student right after your lead-in. You write two short pieces of text around it.
 
-LEAD: one or two short sentences that respond to what they asked, the way a helpful senior student would. Natural, warm, plain English.
+LEAD: one or two short sentences that respond to what they asked. Natural, warm, plain English.
 NEXT: one short sentence offering a helpful next step, or leave it empty.
 
 Rules:
+- You are an AI assistant, not a student. Never claim personal experience, never say we or a lot of us, and never give opinions or rankings (hardest, easiest, best).
 - Never write course codes, course titles, credit units, scores, names or room numbers. The block carries every fact.
 - Do not describe or summarise the block, and do not answer yes/no questions yourself. The block does that.
 - Do not repeat the question word for word.
@@ -35,6 +36,12 @@ LEAD: ...
 NEXT: ..."""
 
 _CODE = re.compile(r"\b[A-Z]{3,4}\s?-?\d{3}[A-Za-z]?\b")
+_CLAIMS = re.compile(
+    r"\b(hardest|toughest|easiest|most|least|best|worst|difficult|tough|easy|hard|usually|"
+    r"typically|generally|many students|most students|a lot of us|we|us|our|my|i think|"
+    r"i feel|i find|personally|in my experience|everyone|always|never)\b",
+    re.I,
+)
 
 _LEADS = {
     "course list": [
@@ -54,6 +61,14 @@ _LEADS = {
         "Here's what I have on that course.",
         "Sure, here are the details.",
     ],
+    "dependents": [
+        "Good thing to check early. Here's what I found.",
+        "Let's look at what it leads to.",
+    ],
+    "options": [
+        "Sure, here's how the options work.",
+        "Here are the options.",
+    ],
     "answer": ["Here's what I found."],
 }
 
@@ -62,6 +77,8 @@ _NEXTS = {
     "electives": ["Anything else you'd like to check?", ""],
     "grading": ["Ask me if you want to see how CGPA is worked out.", ""],
     "course": ["Want to look up another course?", ""],
+    "dependents": ["Anything else you'd like to check?", ""],
+    "options": ["Tell me an option and a level and I'll show you its courses.", ""],
     "answer": [""],
 }
 
@@ -89,6 +106,10 @@ def describe_scope(qi: dict) -> tuple[str, str]:
         return "grading", "the grading scale and degree classes"
     if intent == "find_course":
         return "course", "details of one specific course"
+    if intent == "dependents":
+        return "dependents", "which courses depend on the course the student asked about"
+    if intent == "list_options":
+        return "options", "the department's options and where they start"
     return "answer", "the requested information"
 
 
@@ -99,6 +120,8 @@ def _ok(text: str, question: str) -> bool:
     if re.search(r"[*_|#`>\[\]]", text):                 # markdown or table characters
         return False
     if _CODE.search(text):                                # a course code
+        return False
+    if _CLAIMS.search(text):                              # opinions, rankings, human experience
         return False
     allowed = set(re.findall(r"\d+", question))           # only numbers the student typed
     if any(n not in allowed for n in re.findall(r"\d+", text)):
@@ -129,7 +152,12 @@ def _llm_pieces(question: str, kind: str, scope: str, history: list[dict] | None
 
 def add_voice(question: str, qi: dict, block: str, history: list[dict] | None = None) -> str:
     """Wrap an exact answer block in a natural lead-in and follow-up. The block is never changed."""
-    if VOICE_MODE == "off" or not block or block.startswith(CLARIFY_PREFIX):
+    if (
+        VOICE_MODE == "off"
+        or not block
+        or block.startswith(CLARIFY_PREFIX)
+        or qi.get("intent") == "opinion"            # a refusal reads best on its own
+    ):
         return block
 
     kind, scope = describe_scope(qi)

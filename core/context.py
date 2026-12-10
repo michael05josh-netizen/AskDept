@@ -1,6 +1,7 @@
 """Turn structured data into text context for the LLM. No Streamlit imports here."""
 from collections import defaultdict
 
+from core.render import render_grading
 from core.data import (
     curriculum_db, get_courses, get_single_course, search_rooms, search_offices,
 )
@@ -198,6 +199,9 @@ def build_structured_context(qi: dict, question: str) -> tuple[str, str]:
     if intent == "find_room":
         q = room_query or semantic_q
         return build_room_context(q), f"structured → rooms ('{q}')"
+
+    if intent == "grading":
+        return render_grading() or "", "structured → grading"
 
     if intent == "list_electives":
         return build_electives_context("500"), "structured → electives"

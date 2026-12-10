@@ -13,7 +13,7 @@ from core.followup import resolve_followup
 import logging
 
 from core.voice import add_voice
-from core.verify import SAFE_REPLY, unknown_codes
+from core.verify import LIST_REPLY, SAFE_REPLY, listed_codes, unknown_codes
 
 log = logging.getLogger("askdept.answer")
 
@@ -23,15 +23,14 @@ GREETING_REPLY = (
     "For example: **300 level courses**, **500 level electives** or **where is the HOD's office**."
 )
 
-SYSTEM_PROMPT = """You are AskDept, the Computer Engineering Department's assistant at Ahmadu Bello University (ABU) Zaria. You chat with students, mostly on their phones, like a friendly, well-informed senior student who knows the handbook.
-
+SYSTEM_PROMPT = """You are AskDept, the Computer Engineering Department's assistant at Ahmadu Bello University (ABU) Zaria. You chat with students, mostly on their phones, like a friendly, well-informed assistant who knows the handbook. You are an AI assistant, not a student: never claim personal experiences and never say things like a lot of us or we students.
 How you talk:
 - Answer first, in a few short sentences. No long preambles and no filler such as Certainly or Great question.
 - Sound like a person: plain, warm and direct. Never say the context, the provided information or according to the documents. If you need to point to a source, say the handbook or our records.
 - Use a list or table only when the answer really is a list of items. Otherwise write normal sentences.
 - Keep it respectful and match the student's tone. If they write in Pidgin, reply in simple, clear English.
 - If you don't have the answer, say so in a human way and point them to the Department office. Do not guess and do not offer unrelated things.
-
+- Never give personal opinions or rankings such as the hardest course, the easiest option or the best lecturer. Say you can't rank those and offer the facts you do have.
 Facts (strict):
 - Use only facts that appear in the Context below. Never make anything up.
 - Only mention a course code if it appears in the Context.
@@ -110,6 +109,10 @@ def finalize_answer(prepared: Prepared, text: str) -> str:
     if bad:
         log.warning("blocked answer with unknown course codes: %s", ", ".join(bad))
         return SAFE_REPLY
+    listed = listed_codes(text, prepared.question)
+    if len(listed) >= 3:
+        log.warning("blocked a model-written course list: %s", ", ".join(listed))
+        return LIST_REPLY
     return text
 
 def answer_question(question: str, history: list[dict] | None = None) -> dict:

@@ -1,0 +1,15 @@
+{
+  "grading_scale": {
+    "title": "Approved Scoring and Grading System (2018/19 session)",
+    "note": "A different table (Table 2 in the Handbook) applies to the 2013/14 to 2017/18 sessions. Please check the Handbook for the scale that applies to your session.",
+    "columns": ["Score %", "Letter grade", "Grade point", "CGPA", "Degree classification"],
+    "rows": [
+      ["70-100", "A", "5", "4.50-5.00", "First Class"],
+      ["60-69", "B", "4", "3.50-4.49", "Second Class Upper"],
+      ["50-59", "C", "3", "2.40-3.49", "Second Class Lower"],
+      ["45-49", "D", "2", "1.50-2.39", "Third Class"],
+      ["40-44", "E", "1", "1.00-1.49", "Pass"],
+      ["0-39", "F", "0", "<1.00", "Fail"]
+    ]
+  }
+}
