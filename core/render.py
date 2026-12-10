@@ -3,14 +3,24 @@ No Streamlit imports here."""
 import re
 
 from core.data import (
-    curriculum_db, get_courses, get_dependents, get_options, get_single_course,
-    is_known_code, policies_db,
+    curriculum_db, get_courses, get_dependents, get_failure_impact, get_options,
+    get_single_course, is_known_code, policies_db, slot_label,
 )
 
 COMMON_LABEL = "Common to all options"
 _SEM_ORDER = {"first": 0, "second": 1}
 OPTION_ORDER = ["AI", "Computer Systems & Network", "Control & Intelligent Systems"]
 CLARIFY_PREFIX = "Which option"
+LEVEL_PREFIX = "Which level"
+LEVELS = ["100", "200", "300", "400", "500"]
+
+
+def ask_which_level(levels: list[str] | None = None) -> str:
+    levels = levels or LEVELS
+    lines = [f"{LEVEL_PREFIX} are you asking about?", ""]
+    lines += [f"{i}. {l} level" for i, l in enumerate(levels, 1)]
+    lines += ["", "Reply with the number or the level."]
+    return "\n".join(lines)
 
 
 def _ordered_options(labels) -> list[str]:
@@ -48,9 +58,12 @@ def _table(courses: list[dict]) -> str:
 # -----------------------------------------------------
 # COURSES
 # -----------------------------------------------------
-def render_courses(level: str, semester: str | None = None, option: str | None = None) -> str | None:
-    courses = get_courses(level, semester, option)
+def render_courses(level: str, semester: str | None = None, option: str | None = None,
+                   only_prereq: bool = False) -> str | None:
+    courses = get_courses(level, semester, option, only_prereq)
     if not courses:
+        if only_prereq and get_courses(level, semester, option):
+            return f"None of the {level}-level courses list a prerequisite."
         return None
 
     if not option:
@@ -69,7 +82,7 @@ def render_courses(level: str, semester: str | None = None, option: str | None =
         sem, opt = k
         return (_SEM_ORDER.get(sem, 9), opt == COMMON_LABEL, opt)
 
-    title = f"{level}-level courses"
+    title = f"{level}-level courses" + (" with prerequisites" if only_prereq else "")
     if semester:
         title += f", {semester} semester"
     if option:
@@ -82,7 +95,7 @@ def render_courses(level: str, semester: str | None = None, option: str | None =
         if opt:
             heading = f"{opt} — {heading}"
         total = group[0].get("total_credit_units")
-        if total not in (None, "", "?"):
+        if total not in (None, "", "?") and not only_prereq:     # the unit total only fits a full list
             heading += f" ({total} units)"
         parts.append(f"**{heading}**\n\n{_table(group)}\n")
 
@@ -190,12 +203,64 @@ def render_opinion(level: str | None = None) -> str:
         f"Want me to pull up {target}?"
     )
 
+def _grid(header: list[str], rows: list[list[str]]) -> str:
+    lines = ["| " + " | ".join(header) + " |", "|" + "|".join("---" for _ in header) + "|"]
+    for r in rows:
+        lines.append("| " + " | ".join(_cell(c) for c in r) + " |")
+    return "\n".join(lines)
+
+
+def render_failure_impact(code: str) -> str | None:
+    code = re.sub(r"[\s\-]", "", code).upper()
+    imp = get_failure_impact(code)
+    if imp is None:
+        return None
+    name = f"{code} ({imp['title']})" if imp["title"] else code
+    parts = [
+        f"**If you fail {name}**\n",
+        f"- **Normally taken:** {slot_label(imp['start'])}",
+        f"- **Retake (next time it runs):** {slot_label(imp['retake'])}",
+    ]
+    if imp["moved"]:
+        rows = [
+            [f"{m['code']} – {m['title']}".strip(" –"), slot_label(m["from"]), slot_label(m["to"])]
+            for m in imp["moved"]
+        ]
+        parts += ["\nCourses that would be pushed back:\n",
+                  _grid(["Course", "Normally", "Earliest"], rows)]
+    else:
+        parts.append("\nNo other course in my records depends on it, so only the retake is affected.")
+
+    if imp["unplaced"]:
+        parts.append("\nSome courses that list it as a prerequisite aren't in my current records: "
+                     + ", ".join(imp["unplaced"]) + ".")
+
+    last = imp["last"]
+    if imp["past_end"]:
+        verdict = ("**On course order alone, this pushes the last affected course past 500L, "
+                   "so it could delay graduation.**")
+    elif imp["moved"]:
+        verdict = (f"**On course order alone, the last affected course lands in {slot_label(last)}, "
+                   "which is still within the five years, so this wouldn't add a year by itself.**")
+    else:
+        verdict = (f"**On course order alone, the retake lands in {slot_label(last)}, "
+                   "which is within the five years.**")
+    parts.append(f"\n{verdict}")
+    parts.append(
+        "\nThis only uses the order of courses. The Handbook's carry-over rules, credit-unit limits "
+        "per semester and any special arrangements aren't included, so please confirm with your "
+        "level adviser or the Department office."
+    )
+    return "\n".join(parts)
 
 def render_for_intent(qi: dict) -> str | None:
     """Return a ready-made answer for structured intents, or None to use the LLM."""
     intent = qi.get("intent")
     if intent == "list_courses" and qi.get("level"):
-        return render_courses(qi["level"], qi.get("semester"), qi.get("option"))
+        return render_courses(qi["level"], qi.get("semester"), qi.get("option"),
+                              qi.get("only_prereq", False))
+    if intent == "need_level":
+        return ask_which_level()
     if intent == "list_electives":
         return render_electives("500")
     if intent == "find_course" and qi.get("course_code"):
@@ -203,7 +268,7 @@ def render_for_intent(qi: dict) -> str | None:
     if intent == "grading":
         return render_grading()
     if intent == "dependents" and qi.get("course_code"):
-        return render_dependents(qi["course_code"])
+        return render_failure_impact(qi["course_code"]) or render_dependents(qi["course_code"])
     if intent == "list_options":
         return render_options()
     if intent == "opinion":

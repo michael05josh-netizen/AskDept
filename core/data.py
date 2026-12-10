@@ -101,7 +101,8 @@ def _keys_sharing(data) -> list:
     return [o for (_l, _s, o), d in curriculum_db.items() if d is data]
 
 
-def get_courses(level: str, semester: str | None, option: str | None = None) -> list[dict]:
+def get_courses(level: str, semester: str | None, option: str | None = None,
+                only_prereq: bool = False) -> list[dict]:
     level = str(level).strip()
 
     matches = []
@@ -136,6 +137,8 @@ def get_courses(level: str, semester: str | None, option: str | None = None) -> 
             label = opt
 
         for course in data.get("courses", []):
+            if only_prereq and str(course.get("prerequisite", "")).strip() in ("", "-", "–", "—"):
+                continue
             results.append({
                 **course,
                 "level":    level,
@@ -310,4 +313,91 @@ def get_options() -> dict:
     return {
         "options": sorted({o for s in by_level.values() for o in s}),
         "levels": sorted(by_level),
+    }
+
+# -----------------------------------------------------
+# WHAT HAPPENS IF YOU FAIL A COURSE (curriculum order only)
+# -----------------------------------------------------
+def _slot(level, semester) -> int | None:
+    """Position in the five-year timeline: 100L first = 1 ... 500L second = 10."""
+    sem = {"first": 1, "second": 2}.get(str(semester).strip().lower())
+    m = re.match(r"\s*([1-5])", str(level))
+    if not sem or not m:
+        return None
+    return (int(m.group(1)) - 1) * 2 + sem
+
+
+def slot_label(slot: int) -> str:
+    if slot > 10:
+        return "after 500L (an extra session)"
+    year = (slot - 1) // 2 + 1
+    return f"{year}00L {'first' if slot % 2 else 'second'} semester"
+
+
+def _next_run(normal_slot: int, earliest: int) -> int:
+    """A course only runs in its own semester each year: its first run at or after `earliest`."""
+    if earliest <= normal_slot:
+        return normal_slot
+    return earliest if (earliest - normal_slot) % 2 == 0 else earliest + 1
+
+
+def _build_course_slots() -> dict[str, int]:
+    slots: dict[str, int] = {}
+    for (lvl, sem, _opt), data in curriculum_db.items():
+        slot = _slot(lvl, sem)
+        if slot is None:                    # restricted electives have no fixed semester
+            continue
+        for c in data.get("courses", []):
+            code = _norm_code(c.get("code", ""))
+            if code and (code not in slots or slot < slots[code]):
+                slots[code] = slot
+    return slots
+
+
+COURSE_SLOTS = _build_course_slots()
+
+
+def get_failure_impact(code: str) -> dict | None:
+    """Timetable consequences of failing a course, from the curriculum order alone.
+    Assumes the course is retaken the next time it runs (one year later), that a dependent
+    course can only be registered after its prerequisite is passed, and that every listed
+    prerequisite is required."""
+    target = _norm_code(code)
+    start = COURSE_SLOTS.get(target)
+    if start is None:
+        return None
+
+    new_slot = {target: start + 2}
+    for _ in range(25):                      # relax until nothing changes (the chain is a DAG)
+        changed = False
+        for pre, dependents in _DEPENDENTS.items():
+            if pre not in new_slot:
+                continue
+            for dep in dependents:
+                normal = COURSE_SLOTS.get(dep)
+                if normal is None or dep == target:
+                    continue
+                run = _next_run(normal, max(normal, new_slot[pre] + 1))
+                if run > normal and run > new_slot.get(dep, 0):
+                    new_slot[dep] = run
+                    changed = True
+        if not changed:
+            break
+
+    moved = []
+    for dep, run in new_slot.items():
+        if dep == target:
+            continue
+        info = get_single_course(dep) or {}
+        moved.append({"code": dep, "title": info.get("title", ""),
+                      "from": COURSE_SLOTS[dep], "to": run})
+    moved.sort(key=lambda m: (m["to"], m["code"]))
+
+    last = max([new_slot[target]] + [m["to"] for m in moved])
+    own = get_single_course(target) or {}
+    unplaced = sorted(d for d in _DEPENDENTS.get(target, ()) if d not in COURSE_SLOTS)
+    return {
+        "code": target, "title": own.get("title", ""),
+        "start": start, "retake": new_slot[target],
+        "moved": moved, "last": last, "past_end": last > 10, "unplaced": unplaced,
     }

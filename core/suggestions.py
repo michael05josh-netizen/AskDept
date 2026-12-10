@@ -2,7 +2,7 @@
 No UI imports here."""
 import re
 
-from core.render import CLARIFY_PREFIX
+from core.render import CLARIFY_PREFIX, LEVEL_PREFIX
 
 # (id, button label <= 24 chars, description <= 72 chars, question that is actually asked)
 SUGGESTIONS = [
@@ -26,6 +26,6 @@ def suggestion_question(suggestion_id: str) -> str | None:
 
 def parse_options(reply: str) -> list[str]:
     """If the reply is a 'Which option...?' question, return its numbered options."""
-    if not (reply or "").startswith(CLARIFY_PREFIX):
+    if not (reply or "").startswith((CLARIFY_PREFIX, LEVEL_PREFIX)):
         return []
     return [o.strip() for _n, o in re.findall(r"^\s*(\d+)\.\s+(.+?)\s*$", reply, flags=re.M)]

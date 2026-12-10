@@ -47,7 +47,8 @@ def _convert_table(rows: list[list[str]]) -> list[str]:
             line = f"• *{d.get('code', '')}* – {d.get('title', '')}"
             bits = []
             if not _blank(d.get("units", "")):
-                bits.append(f"{d['units']} units")
+                u = d["units"].strip()
+                bits.append(f"{u} unit" if u == "1" else f"{u} units")
             if not _blank(d.get("status", "")):
                 bits.append(d["status"])
             if not _blank(d.get("prerequisite", "")):

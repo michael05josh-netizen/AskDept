@@ -11,7 +11,7 @@ import re
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from core.llm import llm_voice
-from core.render import CLARIFY_PREFIX
+from core.render import CLARIFY_PREFIX, LEVEL_PREFIX
 
 log = logging.getLogger("askdept.voice")
 
@@ -39,7 +39,8 @@ _CODE = re.compile(r"\b[A-Z]{3,4}\s?-?\d{3}[A-Za-z]?\b")
 _CLAIMS = re.compile(
     r"\b(hardest|toughest|easiest|most|least|best|worst|difficult|tough|easy|hard|usually|"
     r"typically|generally|many students|most students|a lot of us|we|us|our|my|i think|"
-    r"i feel|i find|personally|in my experience|everyone|always|never)\b",
+    r"i feel|i find|personally|in my experience|everyone|always|never|"
+    r"all|every|each|only|both|that|which|with|without|including|includes|contains?|lists?)\b",
     re.I,
 )
 
@@ -99,6 +100,8 @@ def describe_scope(qi: dict) -> tuple[str, str]:
         bits.append(f"{qi['semester']} semester" if qi.get("semester") else "both semesters")
         if qi.get("option"):
             bits.append(f"{qi['option']} option")
+        if qi.get("only_prereq"):
+            bits.append("only the courses that have prerequisites")
         return "course list", ", ".join(bits)
     if intent == "list_electives":
         return "electives", "the 500-level restricted electives"
@@ -155,7 +158,7 @@ def add_voice(question: str, qi: dict, block: str, history: list[dict] | None = 
     if (
         VOICE_MODE == "off"
         or not block
-        or block.startswith(CLARIFY_PREFIX)
+        or block.startswith((CLARIFY_PREFIX, LEVEL_PREFIX))
         or qi.get("intent") == "opinion"            # a refusal reads best on its own
     ):
         return block

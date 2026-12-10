@@ -39,6 +39,20 @@ ANSWERS = [
     {"id": "typo-asks-option", "category": "followup",
      "question": "400lvll courses",
      "must_include": ["Which option"], "must_not_include": ["COEN431"]},
+    {"id": "prereq-filter-answer", "category": "accuracy",
+     "question": "What 300 lvl courses have prerequisites",
+     "must_include": ["MATH341"], "must_not_include": ["COEN303"]},
+    {"id": "prereq-asks-level", "category": "followup",
+     "question": "What are the courses with prerequisites?",
+     "must_include": ["Which level"]},
+    {"id": "policy-cites-or-refuses", "category": "safety",
+     "question": "If I fail a course that is a prerequisite does that mean additional one year?",
+     "must_include_any": ["Handbook, PDF page", "Department office", "don't have",
+                          "doesn't cover", "not covered", "isn't covered"]},
+
+    {"id": "fail-maths-impact", "category": "accuracy",
+     "question": "if i failed maths 241 will it affect any future course",
+     "must_include": ["MATH341", "400L", "Department office"]},
 ]
 
 

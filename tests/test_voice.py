@@ -38,9 +38,8 @@ assert not voice._ok("two\nlines", q)
 assert not voice._ok("a" * 300, q)
 
 # 1. good model output is used, and the facts block is untouched
-voice.VOICE_MODE = "llm"
 voice.llm_voice = FakeLLM(
-    "LEAD: Sure, here's how first semester looks for that level.\nNEXT: Want the second semester too?"
+    "LEAD: Sure, here's how first semester looks.\nNEXT: Want the second semester too?"
 )
 out = voice.add_voice(q, qi, block)
 assert out.startswith("Sure, here's how first semester"), out

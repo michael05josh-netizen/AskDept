@@ -100,6 +100,17 @@ def is_opinion_query(text: str) -> bool:
 def is_options_query(text: str) -> bool:
     return bool(_OPTIONS_RE.search(text.lower()))
 
+_PREREQ_WORD_RE = re.compile(r"\b(pre-?requisites?|pre-?reqs?)\b")
+_COURSES_WORD_RE = re.compile(r"\b(courses|subjects)\b")
+
+
+def is_prereq_list_query(text: str) -> bool:
+    """'Which 300 level courses have prerequisites?' (a list question, not 'what if I fail one')."""
+    q = text.lower()
+    return bool(
+        _PREREQ_WORD_RE.search(q) and _COURSES_WORD_RE.search(q) and not _DEPENDS_RE.search(q)
+    )
+
 
 def _simple(intent: str, raw: str, **extra) -> dict:
     base = {
@@ -194,6 +205,21 @@ def analyze_query(raw_query: str) -> dict:
     if pre["course_code"] and is_dependents_query(raw_query):
         return _simple("dependents", raw_query, course_code=pre["course_code"], level=pre["level"])
 
+    if is_prereq_list_query(raw_query) and not pre["course_code"]:
+        if pre["level"]:
+            return {
+                "intent": "list_courses",
+                "level": pre["level"],
+                "semester": pre["semester"],
+                "option": pre.get("option"),
+                "course_code": None,
+                "room_query": None,
+                "person_query": None,
+                "semantic_query": raw_query,
+                "only_prereq": True,
+            }
+        return _simple("need_level", raw_query)
+
     if is_options_query(raw_query) and not (pre["level"] or pre["option"] or pre["course_code"]):
         return _simple("list_options", raw_query)
 
@@ -232,6 +258,7 @@ def analyze_query(raw_query: str) -> dict:
             "person_query": None,
             "semantic_query": f"{pre['level']} level courses",
         }
+
 
     # LLM fallback for everything the rules did not catch
     prompt = f"""Query: "{raw_query}"
