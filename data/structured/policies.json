@@ -11,5 +11,19 @@
       ["40-44", "E", "1", "1.00-1.49", "Pass"],
       ["0-39", "F", "0", "<1.00", "Fail"]
     ]
+  },
+  "failed_course": {
+    "title": "What the Handbook says about failed courses",
+    "points": [
+      {
+        "text": "A prerequisite is a course you must pass before you can offer a higher-level course that needs it.",
+        "source": "Handbook, PDF page 10"
+      },
+      {
+        "text": "A failed course can only be redeemed by retaking it as a carry-over and passing the examination. The original and the carry-over credit points both count towards your CGPA.",
+        "source": "Handbook, PDF page 14"
+      }
+    ],
+    "closing": "Whether this delays graduation depends on the course and what it leads to. Tell me the course, for example: what if I fail MATH241? and I'll check how it fits into your timetable."
   }
 }

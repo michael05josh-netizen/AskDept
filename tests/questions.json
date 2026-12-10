@@ -349,5 +349,11 @@
     "category": "routing",
     "question": "What's the hardest course In 300lvl",
     "expect_intent": "opinion"
+  },
+  {
+    "id": "fail-general",
+    "category": "routing",
+    "question": "If I fail a course that is a prerequisite does that mean additional one year?",
+    "expect_intent": "fail_general"
   }
 ]

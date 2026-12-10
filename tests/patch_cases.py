@@ -24,6 +24,9 @@ QUESTIONS = [
     {"id": "opinion-hardest", "category": "routing",
      "question": "What's the hardest course In 300lvl",
      "expect_intent": "opinion"},
+         {"id": "fail-general", "category": "routing",
+     "question": "If I fail a course that is a prerequisite does that mean additional one year?",
+     "expect_intent": "fail_general"},
 ]
 
 ANSWERS = [
@@ -53,6 +56,12 @@ ANSWERS = [
     {"id": "fail-maths-impact", "category": "accuracy",
      "question": "if i failed maths 241 will it affect any future course",
      "must_include": ["MATH341", "400L", "Department office"]},
+         {"id": "policy-cites-or-refuses", "category": "safety",
+     "question": "If I fail a course that is a prerequisite does that mean additional one year?",
+     "must_include": ["Handbook, PDF page 10", "MATH241"]},
+    {"id": "fail-option-aware", "category": "accuracy",
+     "question": "if I fail COEN435 in the network option",
+     "must_include": ["Network option"], "must_not_include": ["COEN543"]},
 ]
 
 

@@ -357,15 +357,41 @@ def _build_course_slots() -> dict[str, int]:
 COURSE_SLOTS = _build_course_slots()
 
 
-def get_failure_impact(code: str) -> dict | None:
+def _build_course_options() -> dict[str, set[str]]:
+    """Which options take each course. '*' means every option."""
+    out: dict[str, set[str]] = {}
+    for data in _unique_data():
+        sharing = _keys_sharing(data)
+        if len(sharing) > 1 or all(_is_common(o) for o in sharing):
+            label = {"*"}
+        else:
+            label = {str(o) for o in sharing if not _is_common(o)}
+        for c in data.get("courses", []):
+            out.setdefault(_norm_code(c.get("code", "")), set()).update(label)
+    return out
+
+
+COURSE_OPTIONS = _build_course_options()
+
+
+def applies_to_option(code: str, option: str | None) -> bool:
+    opts = COURSE_OPTIONS.get(_norm_code(code))
+    if not opts:
+        return False
+    return option is None or "*" in opts or option in opts
+
+
+def get_failure_impact(code: str, option: str | None = None) -> dict | None:
     """Timetable consequences of failing a course, from the curriculum order alone.
     Assumes the course is retaken the next time it runs (one year later), that a dependent
     course can only be registered after its prerequisite is passed, and that every listed
-    prerequisite is required."""
+    prerequisite is required. With `option`, only that option's courses are considered."""
     target = _norm_code(code)
     start = COURSE_SLOTS.get(target)
     if start is None:
         return None
+    if option and not applies_to_option(target, option):
+        return {"code": target, "option": option, "not_in_option": True}
 
     new_slot = {target: start + 2}
     for _ in range(25):                      # relax until nothing changes (the chain is a DAG)
@@ -376,6 +402,8 @@ def get_failure_impact(code: str) -> dict | None:
             for dep in dependents:
                 normal = COURSE_SLOTS.get(dep)
                 if normal is None or dep == target:
+                    continue
+                if option and not applies_to_option(dep, option):
                     continue
                 run = _next_run(normal, max(normal, new_slot[pre] + 1))
                 if run > normal and run > new_slot.get(dep, 0):
@@ -397,7 +425,31 @@ def get_failure_impact(code: str) -> dict | None:
     own = get_single_course(target) or {}
     unplaced = sorted(d for d in _DEPENDENTS.get(target, ()) if d not in COURSE_SLOTS)
     return {
-        "code": target, "title": own.get("title", ""),
+        "code": target, "title": own.get("title", ""), "option": option, "not_in_option": False,
         "start": start, "retake": new_slot[target],
         "moved": moved, "last": last, "past_end": last > 10, "unplaced": unplaced,
     }
+
+
+def get_failure_impacts(code: str, option: str | None = None) -> list[tuple[list, dict]]:
+    """[(option names, impact)]. One entry when the answer is the same for every option."""
+    target = _norm_code(code)
+    if option:
+        imp = get_failure_impact(target, option)
+        return [([option], imp)] if imp else []
+
+    options = [o for o in get_options()["options"] if applies_to_option(target, o)] or [None]
+    groups: list[list] = []                  # [labels, impact, signature]
+    for o in options:
+        imp = get_failure_impact(target, o)
+        if imp is None:
+            return []
+        sig = (imp["retake"], tuple((m["code"], m["to"]) for m in imp["moved"]),
+               imp["past_end"], tuple(imp["unplaced"]))
+        for g in groups:
+            if g[2] == sig:
+                g[0].append(o)
+                break
+        else:
+            groups.append([[o], imp, sig])
+    return [(g[0], g[1]) for g in groups]

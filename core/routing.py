@@ -110,7 +110,19 @@ def is_prereq_list_query(text: str) -> bool:
     return bool(
         _PREREQ_WORD_RE.search(q) and _COURSES_WORD_RE.search(q) and not _DEPENDS_RE.search(q)
     )
+_FAIL_RE = re.compile(
+    r"\b(if|when|after|once)\b.{0,30}\bfail(ed|ing|s)?\b"
+    r"|\b(i|we|students?|someone)\s+(fail|failed)\b"
+    r"|\bfailing\s+(a|an|any|the|my)\b"
+    r"|\bcarry\s?-?over\b|\bcarried over\b"
+)
+_FAIL_STATS_RE = re.compile(r"\b(most|often|usually|commonly|mostly)\b")
+_OPTION_WORD_RE = re.compile(r"\b(option|stream|track)\b")
 
+
+def is_fail_query(text: str) -> bool:
+    q = text.lower()
+    return bool(_FAIL_RE.search(q)) and not _FAIL_STATS_RE.search(q)
 
 def _simple(intent: str, raw: str, **extra) -> dict:
     base = {
@@ -203,7 +215,12 @@ def analyze_query(raw_query: str) -> dict:
         return _simple("grading", raw_query)
 
     if pre["course_code"] and is_dependents_query(raw_query):
-        return _simple("dependents", raw_query, course_code=pre["course_code"], level=pre["level"])
+        said_option = pre["option"] if _OPTION_WORD_RE.search(q_lower) else None
+        return _simple("dependents", raw_query, course_code=pre["course_code"],
+                       level=pre["level"], option=said_option)
+
+    if is_fail_query(raw_query) and not pre["course_code"]:
+        return _simple("fail_general", raw_query)
 
     if is_prereq_list_query(raw_query) and not pre["course_code"]:
         if pre["level"]:

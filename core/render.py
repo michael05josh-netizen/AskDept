@@ -3,7 +3,7 @@ No Streamlit imports here."""
 import re
 
 from core.data import (
-    curriculum_db, get_courses, get_dependents, get_failure_impact, get_options,
+    curriculum_db, get_courses, get_dependents, get_failure_impacts, get_options,
     get_single_course, is_known_code, policies_db, slot_label,
 )
 
@@ -210,29 +210,25 @@ def _grid(header: list[str], rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
-def render_failure_impact(code: str) -> str | None:
-    code = re.sub(r"[\s\-]", "", code).upper()
-    imp = get_failure_impact(code)
-    if imp is None:
-        return None
-    name = f"{code} ({imp['title']})" if imp["title"] else code
-    parts = [
-        f"**If you fail {name}**\n",
-        f"- **Normally taken:** {slot_label(imp['start'])}",
-        f"- **Retake (next time it runs):** {slot_label(imp['retake'])}",
-    ]
+def _option_phrase(labels: list) -> str:
+    names = [str(l) for l in labels if l]
+    if len(names) <= 1:
+        return f"{names[0]} option" if names else "programme"
+    return ", ".join(names[:-1]) + " and " + names[-1] + " options"
+
+
+def _impact_lines(imp: dict) -> list[str]:
+    lines = []
     if imp["moved"]:
         rows = [
             [f"{m['code']} – {m['title']}".strip(" –"), slot_label(m["from"]), slot_label(m["to"])]
             for m in imp["moved"]
         ]
-        parts += ["\nCourses that would be pushed back:\n",
-                  _grid(["Course", "Normally", "Earliest"], rows)]
+        lines += ["Courses that would be pushed back:\n", _grid(["Course", "Normally", "Earliest"], rows)]
     else:
-        parts.append("\nNo other course in my records depends on it, so only the retake is affected.")
-
+        lines.append("No other course in my records depends on it, so only the retake is affected.")
     if imp["unplaced"]:
-        parts.append("\nSome courses that list it as a prerequisite aren't in my current records: "
+        lines.append("\nSome courses that list it as a prerequisite aren't in my current records: "
                      + ", ".join(imp["unplaced"]) + ".")
 
     last = imp["last"]
@@ -245,13 +241,49 @@ def render_failure_impact(code: str) -> str | None:
     else:
         verdict = (f"**On course order alone, the retake lands in {slot_label(last)}, "
                    "which is within the five years.**")
-    parts.append(f"\n{verdict}")
+    return lines + ["", verdict]
+
+
+def render_failure_impact(code: str, option: str | None = None) -> str | None:
+    code = re.sub(r"[\s\-]", "", code).upper()
+    groups = get_failure_impacts(code, option)
+    if not groups:
+        return None
+    first = groups[0][1]
+    own = get_single_course(code)
+    name = f"{code} ({own['title']})" if own and own.get("title") else code
+
+    if first.get("not_in_option"):
+        return f"**{name}** isn't one of the courses for the {first['option']} option in my records."
+
+    parts = [
+        f"**If you fail {name}**\n",
+        f"- **Normally taken:** {slot_label(first['start'])}",
+        f"- **Retake (next time it runs):** {slot_label(first['retake'])}",
+    ]
+    show_headings = len(groups) > 1 or bool(option)
+    for labels, imp in groups:
+        parts.append(f"\n**For the {_option_phrase(labels)}**\n" if show_headings else "")
+        parts += _impact_lines(imp)
     parts.append(
         "\nThis only uses the order of courses. The Handbook's carry-over rules, credit-unit limits "
         "per semester and any special arrangements aren't included, so please confirm with your "
         "level adviser or the Department office."
     )
     return "\n".join(parts)
+
+
+def render_fail_general() -> str | None:
+    p = policies_db.get("failed_course")
+    if not p or not p.get("points"):
+        return None
+    lines = [f"**{p['title']}**\n"]
+    for pt in p["points"]:
+        src = f" ({pt['source']})" if pt.get("source") else ""
+        lines.append(f"- {pt['text']}{src}")
+    if p.get("closing"):
+        lines.append(f"\n{p['closing']}")
+    return "\n".join(lines)
 
 def render_for_intent(qi: dict) -> str | None:
     """Return a ready-made answer for structured intents, or None to use the LLM."""
@@ -268,7 +300,10 @@ def render_for_intent(qi: dict) -> str | None:
     if intent == "grading":
         return render_grading()
     if intent == "dependents" and qi.get("course_code"):
-        return render_failure_impact(qi["course_code"]) or render_dependents(qi["course_code"])
+        return (render_failure_impact(qi["course_code"], qi.get("option"))
+                or render_dependents(qi["course_code"]))
+    if intent == "fail_general":
+        return render_fail_general()
     if intent == "list_options":
         return render_options()
     if intent == "opinion":

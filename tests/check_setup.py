@@ -6,11 +6,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 EXPECTED = {
-    "core.data": ["policies_db", "canonical_code", "get_dependents", "get_options", "is_known_code", "get_failure_impact", "slot_label"],
+    "core.data": ["policies_db", "canonical_code", "get_dependents", "get_options", "is_known_code", "applies_to_option", "get_failure_impacts", "get_failure_impact", "slot_label"],
     "core.routing": ["detect_level", "detect_semester", "detect_option", "is_grading_query",
-                     "is_dependents_query", "is_opinion_query", "is_options_query","is_prereq_list_query"],
+                     "is_dependents_query", "is_opinion_query", "is_fail_query", "is_options_query","is_prereq_list_query"],
     "core.render": ["render_grading", "render_dependents", "render_options", "render_opinion",
-                    "render_for_intent", "CLARIFY_PREFIX", "ask_which_level", "LEVEL_PREFIX", "render_failure_impact"],
+                    "render_for_intent", "render_fail_general", "CLARIFY_PREFIX", "ask_which_level", "LEVEL_PREFIX", "render_failure_impact"],
     "core.verify": ["unknown_codes", "listed_codes", "SAFE_REPLY", "LIST_REPLY"],
     "core.voice": ["add_voice", "VOICE_MODE", "_CLAIMS"],
     "core.answer": ["prepare_answer", "answer_question", "finalize_answer"],
